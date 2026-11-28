@@ -7,6 +7,11 @@
 <p align="center"><strong>Print your assignment. Skip the per-printer setup.</strong></p>
 <p align="center"><strong>Prefer printing from Word?</strong> On macOS and Linux, run <code>print-soc virtual-printer install</code><br />to add a Print@SoC printer through a guided setup. <a href="#one-command-system-printer-setup">Setup requirements →</a></p>
 
+```bash
+pip install print-at-soc
+psoc
+psoc virtual-printer install
+```
 <p align="center">
   <a href="https://pypi.org/project/print-at-soc/"><img src="https://img.shields.io/pypi/v/print-at-soc?style=flat-square&amp;logo=pypi&amp;logoColor=white&amp;label=PyPI" alt="Latest published PyPI version" /></a>
   <a href="release/python-pip/LICENSE"><img src="https://img.shields.io/badge/License-MIT-3DA639?style=flat-square" alt="MIT package license" /></a>
