@@ -9,7 +9,7 @@ interface SurfaceProps extends React.ComponentProps<'div'> {
 }
 
 const toneClasses: Record<SurfaceTone, string> = {
-  default: 'bg-card text-card-foreground',
+  default: 'panel text-card-foreground',
   muted: 'bg-muted/70 text-foreground',
   brand: 'border border-primary/10 bg-primary/6 text-foreground',
   warning:
@@ -25,7 +25,7 @@ export function Surface({
   return (
     <div
       className={cn(
-        'rounded-md',
+        'rounded-lg',
         'transition-colors duration-150',
         toneClasses[tone],
         interactive &&

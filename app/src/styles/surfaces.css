@@ -1,0 +1,203 @@
+@layer components {
+  /* The outer frame shows the desktop through its tint. The inner panel
+     only needs a lit edge and a contact shadow on the already blurred base. */
+  .workspace-frame,
+  .overlay-panel {
+    --edge: inset 0 1px var(--rim-light), inset 1px 0 var(--surface-shine),
+      inset 0 -1px var(--surface-shine), 0 0 0 1px var(--rim-shadow);
+    background-image: radial-gradient(ellipse at 12% 0%, var(--surface-shine), transparent 58%);
+    border-radius: var(--radius-xl);
+  }
+
+  .workspace-frame {
+    background-color: var(--surface-tint);
+    box-shadow: var(--edge), 0 3px 12px var(--lift);
+  }
+
+  .panel {
+    background: linear-gradient(165deg, var(--surface-shine), transparent 40%), var(--panel-tint);
+    border-radius: var(--radius-lg);
+    box-shadow: inset 0 1px var(--rim-light), 0 0 0 1px var(--hairline),
+      0 1px 2px var(--lift), 0 7px 18px -11px var(--lift);
+  }
+
+  .panel-bar, .panel-actions, .workspace-toolbar {
+    background: linear-gradient(var(--surface-shine), transparent), var(--panel-tint);
+    box-shadow: inset 0 1px var(--rim-light);
+  }
+
+  .workspace-toolbar { box-shadow: none; }
+
+  .key-face {
+    background-image: linear-gradient(to bottom, rgb(255 255 255 / 7%), rgb(0 0 0 / 5%));
+    box-shadow: inset 0 1px var(--key-light), inset 0 -1px rgb(0 0 0 / 9%),
+      0 0 0 1px var(--key-edge), 0 1px 2px var(--lift), 0 4px 8px -4px var(--lift);
+  }
+  .key-face:active:not(:disabled) {
+    background-image: linear-gradient(rgb(0 0 0 / 8%), transparent);
+    box-shadow: inset 0 1px 2px var(--key-edge), 0 1px var(--rim-light);
+  }
+
+  .sheet-well {
+    background: color-mix(in srgb, var(--background) 72%, transparent);
+    box-shadow: inset 0 1px 5px var(--lift);
+  }
+
+  .panel-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--toolbar-padding);
+    padding: var(--toolbar-padding);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .sheet-controls { container-type: inline-size; }
+  .sheet-summary { display: flex; }
+
+  /* The sidebar keeps the same paper and duplex settings visible. */
+  @container (width < 48rem) {
+    .sheet-summary { display: none; }
+  }
+
+  .print-options select {
+    appearance: none;
+    min-height: 2rem;
+    max-width: 100%;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%23838896' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
+    background-size: 1rem;
+    background-repeat: no-repeat;
+    background-position: right 0.5rem center;
+    padding-inline: 0.75rem 2rem;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-tint);
+    box-shadow: inset 0 1px 2px var(--lift), 0 1px var(--surface-shine);
+    font-size: var(--text-sm);
+    font-weight: 500;
+  }
+  .print-options input[type='checkbox'] { width: 1rem; height: 1rem; }
+
+  .panel-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--toolbar-padding);
+    padding: var(--toolbar-padding);
+    border-top: 1px solid var(--hairline);
+  }
+
+  .panel-actions > :is(button, a) {
+    min-width: min(7rem, 100%);
+    max-width: 100%;
+    height: auto;
+    min-height: 2.25rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .overlay-scrim { background: var(--scrim); }
+
+  /* Filter the content below the portal. WebKit may skip backdrop sampling
+     across composited layers, leaving queue labels visible through a dialog. */
+  body:has(> .overlay-scrim) .app-shell {
+    filter: blur(3px);
+  }
+
+  .overlay-panel {
+    background-color: var(--overlay-tint);
+    -webkit-backdrop-filter: blur(28px) saturate(155%);
+    backdrop-filter: blur(28px) saturate(155%);
+    color: var(--foreground);
+    box-shadow: var(--edge), var(--floating-shadow);
+    overflow-wrap: anywhere;
+  }
+
+  .dialog-layout {
+    display: flex;
+    flex-direction: column;
+    gap: var(--panel-padding);
+    padding: var(--panel-padding);
+    max-height: calc(100dvh - 2rem);
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .dialog-layout > .panel-actions {
+    margin: 0 calc(-1 * var(--panel-padding)) calc(-1 * var(--panel-padding));
+    flex-wrap: wrap;
+  }
+
+  .dialog-layout > [data-slot$='-header'] {
+    min-height: 0;
+  }
+
+  .dialog-layout [data-slot$='-description'] {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .dialog-layout:has(> [data-slot='dialog-close']) > [data-slot='dialog-header'] {
+    padding-inline-end: 2.5rem;
+  }
+
+  .overlay-close {
+    position: absolute;
+    top: var(--toolbar-padding);
+    right: var(--toolbar-padding);
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--muted-foreground);
+    background: var(--secondary);
+  }
+  .overlay-close:hover {
+    color: var(--foreground);
+    background: var(--secondary-hover);
+  }
+
+  @media (max-width: 40rem) {
+    .print-options select { min-height: 2.75rem; }
+    .dialog-layout:has(> [data-slot='dialog-close']) > [data-slot='dialog-header'] {
+      padding-inline-end: 3rem;
+    }
+    .panel-actions > :is(button, a) { min-height: 2.75rem; flex-grow: 1; }
+    .overlay-close { width: 2.75rem; height: 2.75rem; }
+  }
+
+  .app-shell[data-auth-route] .panel {
+    background-color: var(--overlay-tint);
+    -webkit-backdrop-filter: blur(28px) saturate(155%);
+    backdrop-filter: blur(28px) saturate(155%);
+    box-shadow: inset 0 1px var(--rim-light), 0 0 0 1px var(--rim-shadow), var(--floating-shadow);
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .overlay-panel, .app-shell[data-auth-route] .panel { background-color: var(--elevated); }
+  }
+
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    .app-shell, .overlay-panel {
+      --chrome-tint: var(--sidebar);
+      --surface-tint: var(--workspace);
+      --panel-tint: var(--card);
+      --overlay-tint: var(--elevated);
+    }
+    body:has(> .overlay-scrim) .app-shell { filter: none; }
+    .overlay-panel, .app-shell[data-auth-route] .panel {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  @supports (corner-shape: superellipse(1.25)) {
+    :where(.workspace-frame, .panel, .overlay-panel, [data-slot='button']) {
+      corner-shape: superellipse(1.25);
+    }
+  }
+}

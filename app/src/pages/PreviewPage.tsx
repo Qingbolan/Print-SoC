@@ -629,7 +629,7 @@ export default function ModernPreviewPage() {
       contentWidth={selectedFile ? 'full' : 'wide'}
     >
     <div className={cn(
-      'flex min-h-0 flex-col overflow-hidden rounded-md bg-card',
+      'flex min-h-0 flex-col overflow-hidden panel',
       selectedFile && 'h-full',
     )}>
       {/* File queue - horizontal at top (only show if multiple files) */}
@@ -677,16 +677,16 @@ export default function ModernPreviewPage() {
       )}
 
       {/* Main content - 3 column layout */}
-      <div className="grid min-h-0 flex-1 overflow-hidden max-md:overflow-y-auto md:grid-cols-3 xl:grid-cols-7">
+      <div className="grid min-h-0 flex-1 overflow-hidden max-lg:block max-lg:overflow-y-auto lg:grid-cols-3 xl:grid-cols-7">
         {/* Left sidebar - Sheet Thumbnails */}
         {selectedFile && (
-        <div className="hidden min-h-0 flex-col bg-muted/45 xl:col-span-1 xl:flex">
+        <div className="hidden min-h-0 flex-col border-r border-hairline xl:col-span-1 xl:flex">
           <div className="px-4 py-3">
             <h3 className="text-sm font-semibold text-foreground">
-              SHEETS
+              Sheets
             </h3>
             <p className="text-xs text-muted-foreground">
-              {effectiveSheetCount} sheets · {pagesToPrint.size} source pages
+              {effectiveSheetCount} {effectiveSheetCount === 1 ? 'sheet' : 'sheets'} · {pagesToPrint.size} {pagesToPrint.size === 1 ? 'page' : 'pages'}
             </p>
           </div>
 
@@ -741,17 +741,17 @@ export default function ModernPreviewPage() {
           className={cn(
             'flex min-h-0 flex-1 flex-col overflow-hidden',
             selectedFile
-              ? 'bg-muted/55 md:col-span-2 xl:col-span-4'
+              ? 'sheet-well md:col-span-2 xl:col-span-4'
               : 'bg-card md:col-span-3 xl:col-span-7',
           )}
         >
           {selectedFile ? (
             <>
               {/* Sheet navigation at top */}
-              <div className="bg-workspace px-4 py-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="panel-bar sheet-controls">
+                <div className="flex w-full flex-wrap items-center justify-between gap-2 max-lg:justify-center">
                   {/* Sheet navigation */}
-                  <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-1">
+                  <div className="flex items-center gap-1 rounded-lg bg-muted/60 p-1">
                     <Button
                       onClick={() => setCurrentSheet(s => Math.max(1, s - 1))}
                       disabled={currentSheet <= 1}
@@ -777,7 +777,7 @@ export default function ModernPreviewPage() {
 
                   {/* Duplex flip control */}
                   {settings.duplex !== 'Simplex' && (
-                    <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-1">
+                    <div className="flex items-center gap-1 rounded-lg bg-muted/60 p-1">
                       <Button
                         onClick={() => setViewingBack(v => !v)}
                         variant={viewingBack ? 'secondary' : 'ghost'}
@@ -791,7 +791,7 @@ export default function ModernPreviewPage() {
                   )}
 
                   {/* Zoom controls */}
-                  <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-1">
+                  <div className="flex items-center gap-1 rounded-lg bg-muted/60 p-1">
                     <Button
                       onClick={handleZoomOut}
                       disabled={zoomLevel <= 0.5}
@@ -825,7 +825,7 @@ export default function ModernPreviewPage() {
                   </div>
 
                   {/* Settings indicator */}
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <div className="sheet-summary flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     <span className="bg-muted px-2 py-1 rounded">{settings.paper_size}</span>
                     <span className="bg-muted px-2 py-1 rounded">{settings.orientation}</span>
                     {settings.pages_per_sheet > 1 && (
@@ -863,7 +863,7 @@ export default function ModernPreviewPage() {
               <div
                 ref={pdfContainerRef}
                 className={cn(
-                  "min-h-0 flex-1 flex p-6 overflow-auto"
+                  "min-h-0 flex-1 flex p-6 overflow-auto max-lg:h-[var(--sheet-preview-height)] max-lg:flex-none max-lg:p-3"
                 )}
               >
                 {selectedFile.error ? (
@@ -949,14 +949,14 @@ export default function ModernPreviewPage() {
 
         {/* Right sidebar - Print Settings */}
         {selectedFile && (
-        <aside className="min-h-0 overflow-y-auto bg-card max-md:overflow-visible md:col-span-1 xl:col-span-2">
-          <div className="p-4 space-y-4">
+        <aside className="print-options min-h-0 overflow-y-auto border-l border-hairline max-lg:overflow-visible lg:col-span-1 xl:col-span-2">
+          <div className="space-y-4 p-4">
             {/* Print options */}
             <div className="space-y-1">
-              <h3 className="text-sm font-semibold text-foreground px-1 mb-3">Print Options</h3>
+              <h3 className="text-sm font-semibold text-foreground mb-2">Print Options</h3>
 
               {/* Copies */}
-              <div className="flex items-center gap-4 py-2.5 px-3 rounded-lg hover:bg-muted/50 transition-colors">
+              <div className="flex items-center gap-4 py-2 rounded-md hover:bg-muted/50 transition-colors">
                 <span className="text-sm text-foreground">Copies</span>
                 <div className="flex flex-1 items-center gap-2">
                   <Slider
@@ -972,12 +972,12 @@ export default function ModernPreviewPage() {
                 </div>
               </div>
 
-              <div className="space-y-2 rounded-lg px-3 py-2.5">
+              <div className="space-y-2 py-2">
                 <label htmlFor="duplex-mode" className="text-sm text-foreground">Two-sided printing</label>
                 <select
                   id="duplex-mode"
                   aria-describedby="duplex-hint"
-                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-medium"
+                  className="w-full py-2"
                   value={settings.duplex}
                   onChange={(event) => setSettings(previous => ({
                     ...previous,
@@ -995,10 +995,9 @@ export default function ModernPreviewPage() {
               </div>
 
               {/* Paper size */}
-              <div className="flex justify-between items-center py-2.5 px-3 rounded-lg hover:bg-muted/50 transition-colors">
+              <div className="flex justify-between items-center py-2 rounded-md hover:bg-muted/50 transition-colors">
                 <label className="text-sm text-foreground">Paper Size</label>
                 <select
-                  className="px-3 py-1.5 text-sm border border-border rounded-md bg-background font-medium"
                   value={settings.paper_size}
                   onChange={(e) => setSettings({ ...settings, paper_size: e.target.value as PrintSettings['paper_size'] })}
                 >
@@ -1008,10 +1007,9 @@ export default function ModernPreviewPage() {
               </div>
 
               {/* Orientation */}
-              <div className="flex justify-between items-center py-2.5 px-3 rounded-lg hover:bg-muted/50 transition-colors">
+              <div className="flex justify-between items-center py-2 rounded-md hover:bg-muted/50 transition-colors">
                 <label className="text-sm text-foreground">Orientation</label>
                 <select
-                  className="px-3 py-1.5 text-sm border border-border rounded-md bg-background font-medium"
                   value={settings.orientation}
                   onChange={(e) => setSettings({ ...settings, orientation: e.target.value as PrintSettings['orientation'] })}
                 >
@@ -1020,16 +1018,16 @@ export default function ModernPreviewPage() {
                 </select>
               </div>
 
-              <label className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+              <label className="flex items-center justify-between gap-3 py-2 text-sm">
                 Booklet (fold in half)
                 <input type="checkbox" checked={settings.booklet} onChange={event => setSettings(previous => event.target.checked
                   ? { ...previous, booklet: true, pages_per_sheet: 2, orientation: 'Landscape', duplex: 'DuplexShortEdge' }
                   : { ...previous, booklet: false })} />
               </label>
-              {settings.booklet && <p className="px-3 text-xs text-muted-foreground">Pages are reordered and padded with blanks for folding. Review both sides before printing.</p>}
+              {settings.booklet && <p className="text-xs text-muted-foreground">Pages are reordered and padded with blanks for folding. Review both sides before printing.</p>}
 
               {/* Pages per sheet */}
-              <div className="flex justify-between items-center py-2.5 px-3 rounded-lg hover:bg-muted/50 transition-colors">
+              <div className="flex justify-between items-center py-2 rounded-md hover:bg-muted/50 transition-colors">
                 <div>
                   <div className="text-sm text-foreground">Pages per Sheet</div>
                   <div className="text-xs text-muted-foreground">
@@ -1037,7 +1035,6 @@ export default function ModernPreviewPage() {
                   </div>
                 </div>
                 <select
-                  className="px-3 py-1.5 text-sm border border-border rounded-md bg-background font-medium"
                   disabled={settings.booklet}
                   value={settings.pages_per_sheet}
                   onChange={(e) => setSettings({ ...settings, pages_per_sheet: parseInt(e.target.value) })}
@@ -1051,11 +1048,11 @@ export default function ModernPreviewPage() {
 
             {/* Printer selection */}
             <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-foreground px-1">Printer</h3>
+              <h3 className="text-sm font-semibold text-foreground">Printer</h3>
 
               {recommendedPrinter && (
                 <div className="rounded-lg bg-primary/7 p-3">
-                  <div className="text-xs text-primary/70 font-medium mb-1">Recommended</div>
+                  <div className="text-xs text-primary font-medium mb-1">Recommended</div>
                   <div className="text-sm font-semibold text-foreground">{recommendedPrinter.name}</div>
                   <div className="text-xs text-muted-foreground">
                     {recommendedPrinter.location.building}
@@ -1064,7 +1061,7 @@ export default function ModernPreviewPage() {
               )}
 
               <select
-                className="w-full px-3 py-2.5 text-sm border border-border rounded-lg bg-background font-medium"
+                className="w-full py-2"
                 value={selectedPrinter}
                 onChange={(e) => setSelectedPrinter(e.target.value)}
               >
@@ -1087,12 +1084,10 @@ export default function ModernPreviewPage() {
 
       {/* Bottom action bar */}
       {selectedFile && (
-      <div className="bg-workspace px-4 py-3">
-        <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="panel-actions">
           <Button
-            variant="ghost"
+            variant="secondary"
             onClick={() => navigate('/home')}
-            className="text-muted-foreground hover:text-foreground"
           >
             Cancel
           </Button>
@@ -1102,7 +1097,7 @@ export default function ModernPreviewPage() {
             size="lg"
             className="px-6"
           >
-            <Printer className="w-4 h-4 mr-2" />
+            <Printer className="w-4 h-4" />
             {settings.copies > 1 ? `Print ${settings.copies} Copies` : 'Print'}
           </Button>
           {fileQueue.length > 1 && (
@@ -1112,11 +1107,10 @@ export default function ModernPreviewPage() {
               size="lg"
               className="px-6 bg-success hover:bg-success-hover"
             >
-              <Printer className="w-4 h-4 mr-2" />
+              <Printer className="w-4 h-4" />
               Print All ({fileQueue.length})
             </Button>
           )}
-        </div>
       </div>
       )}
 

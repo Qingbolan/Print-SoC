@@ -101,8 +101,6 @@ export default function LoginPage() {
 
   return (
     <div className="relative grid min-h-full grid-cols-12 items-center p-4 sm:p-6">
-      {/* Optimized animated background - Removed, using App.tsx background */}
-
       <AnimatePresence mode="wait">
         {/* Welcome Step */}
         {step === 'welcome' && (
@@ -140,7 +138,7 @@ export default function LoginPage() {
             >
               <Button
                 size="lg"
-                className="h-10 rounded-md bg-primary px-7 text-sm text-white hover:bg-[var(--primary-hover)]"
+                className="h-10 rounded-md px-7 text-sm"
                 onClick={() => setStep('server')}
                 aria-label="Get started with setup"
               >
@@ -161,7 +159,7 @@ export default function LoginPage() {
             className="relative z-10 col-span-12 md:col-span-8 md:col-start-3 xl:col-span-6 xl:col-start-4"
             role="main"
           >
-            <Surface className="p-5 sm:p-8">
+            <Surface className="p-4 sm:p-6">
               <div className="mb-5 text-center sm:mb-8">
                 <h2 className="mb-2 text-lg font-semibold text-foreground">Choose your server</h2>
                 <p className="text-muted-foreground">Select your NUS SoC account type</p>
@@ -221,7 +219,7 @@ export default function LoginPage() {
             className="relative z-10 col-span-12 sm:col-span-8 sm:col-start-3 lg:col-span-4 lg:col-start-5"
             role="main"
           >
-            <Surface className="p-5 sm:p-8">
+            <Surface className="p-4 sm:p-6">
               <div className="mb-5 text-center sm:mb-8">
                 <h2 className="mb-2 text-lg font-semibold text-foreground">
                   Sign in to {serverType.toUpperCase()}
@@ -296,7 +294,7 @@ export default function LoginPage() {
 
                 <Button
                   type="submit"
-                  className="h-10 w-full bg-primary text-sm text-white hover:bg-[var(--primary-hover)]"
+                  className="h-10 w-full text-sm"
                   disabled={submitting || isConnecting || !username.trim() || (!password && !canUseSavedPassword)}
                   aria-label={isConnecting ? 'Connecting to server' : 'Connect to server'}
                 >
@@ -335,7 +333,7 @@ export default function LoginPage() {
             className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background/95"
           >
             <motion.div
-              className="mb-6 flex size-24 items-center justify-center rounded-md bg-primary"
+              className="mb-6 flex size-24 items-center justify-center rounded-md bg-[var(--brand-blue)]"
               animate={{ scale: [1, 1.05, 1] }}
               transition={{ duration: 2, repeat: Infinity }}
             >

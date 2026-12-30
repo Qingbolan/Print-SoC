@@ -17,8 +17,8 @@ export function Toolbar({ children, className, variant = 'default' }: ToolbarPro
   return (
     <div
       className={cn(
-        "flex items-center gap-2 px-4 py-3 rounded-lg",
-        variant === 'default' && "bg-muted/30 border border-border/50",
+        "flex flex-wrap items-center gap-2 rounded-lg p-2",
+        variant === 'default' && "panel",
         variant === 'ghost' && "bg-transparent",
         className
       )}

@@ -32,13 +32,13 @@ export function SimpleCard({
       className={cn(
         "text-card-foreground",
         {
-          "border-0 bg-transparent": variant === 'ghost',
-          "border border-border bg-transparent": variant === 'bordered',
+          "border-0 bg-transparent shadow-none": variant === 'ghost',
+          "border border-border bg-transparent shadow-none": variant === 'bordered',
 
           // Padding
           "p-3": padding === 'sm',
-          "p-5": padding === 'md',
-          "p-7": padding === 'lg',
+          "p-4": padding === 'md',
+          "p-6": padding === 'lg',
 
           // Hover effect
         },
@@ -57,7 +57,7 @@ interface SimpleCardHeaderProps {
 
 export function SimpleCardHeader({ children, className }: SimpleCardHeaderProps) {
   return (
-    <div className={cn("mb-4 space-y-1.5", className)}>
+    <div className={cn("mb-3 space-y-1", className)}>
       {children}
     </div>
   );
@@ -70,7 +70,7 @@ interface SimpleCardTitleProps {
 
 export function SimpleCardTitle({ children, className }: SimpleCardTitleProps) {
   return (
-    <h3 className={cn("text-lg font-semibold leading-6", className)}>
+    <h3 className={cn("text-base font-semibold leading-6", className)}>
       {children}
     </h3>
   );

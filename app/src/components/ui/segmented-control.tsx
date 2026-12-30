@@ -42,7 +42,7 @@ export function SegmentedControl<T extends string>({
           : undefined
       }
       className={cn(
-        'inline-flex min-h-11 max-w-full items-center gap-1 overflow-x-auto rounded-md bg-muted/70 p-1 sm:min-h-9',
+        'inline-flex min-h-11 max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-muted p-1 sm:min-h-9',
         equalOnMobile && 'grid w-full overflow-visible sm:inline-flex sm:w-auto',
         className,
       )}
@@ -58,7 +58,7 @@ export function SegmentedControl<T extends string>({
             aria-pressed={selected}
             onClick={() => onValueChange(item.value)}
             className={cn(
-              'flex h-11 shrink-0 items-center gap-2 rounded-[5px] px-3 text-sm font-medium transition-colors sm:h-8',
+              'flex h-11 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors sm:h-8',
               equalOnMobile && 'min-w-0 justify-center px-2 sm:flex-none sm:px-3',
               selected
                 ? 'bg-card text-foreground shadow-[0_1px_2px_rgb(20_34_53/0.08)]'

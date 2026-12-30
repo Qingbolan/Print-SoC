@@ -22,7 +22,7 @@ export function BrandLogo({
       <span
         className={cn(
           'flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden',
-          inverse ? 'bg-transparent' : 'rounded-md bg-primary',
+          inverse ? 'bg-transparent' : 'rounded-md bg-[var(--brand-blue)]',
           iconClassName,
         )}
       >

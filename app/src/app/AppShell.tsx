@@ -3,7 +3,6 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import { AppSidebar } from '@/components/layout/app-sidebar'
 import { WindowChrome } from '@/components/layout/WindowChrome'
-import { AppBackground } from '@/components/layout/AppBackground'
 import { useBackgroundMonitor } from '@/hooks/useBackgroundMonitor'
 import { safeOpenDevTools } from '@/lib/tauri-utils'
 import { useIsMobile } from '@/hooks/use-mobile'
@@ -78,7 +77,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Sheet open={mobileNavigationOpen} onOpenChange={setMobileNavigationOpen}>
           <SheetContent
             side="left"
-            className="w-4/5 border-0 p-0 text-sidebar-foreground sm:w-72 [&_[data-slot=sheet-close]]:hover:bg-sidebar-accent"
+            className="w-[84%] max-w-[22.5rem] border-0 p-0 text-sidebar-foreground sm:w-72 [&_[data-slot=sheet-close]]:hover:bg-sidebar-accent"
           >
             <SheetTitle className="sr-only">Navigation</SheetTitle>
             <AppSidebar mode="drawer" />
@@ -87,20 +86,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       <main className="relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-        <div
-          className="pointer-events-none absolute inset-0 overflow-hidden"
-        >
-          <AppBackground identity={isAuthRoute} />
-        </div>
-
         {isAuthRoute ? (
           <div className="relative z-10 min-h-0 flex-1 overflow-y-auto">{children}</div>
         ) : (
           <>
             <div className="relative z-10 flex min-h-0 flex-1 p-2">
-              <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg bg-workspace">
+              <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden workspace-frame">
                 {isMobile && (
-                  <div className="flex h-14 shrink-0 items-center gap-3 bg-card px-3">
+                  <div className="flex h-14 shrink-0 items-center gap-3 border-b border-hairline px-3">
                     <Button
                       variant="secondary"
                       size="icon"

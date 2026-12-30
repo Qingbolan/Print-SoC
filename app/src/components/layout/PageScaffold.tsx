@@ -29,14 +29,14 @@ export function PageScaffold({
 }: PageScaffoldProps) {
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="shrink-0 px-4 pb-5 pt-5 sm:px-7 sm:pt-7 lg:px-10 lg:pt-8">
+      <header className="workspace-toolbar shrink-0 border-b border-hairline p-3 sm:px-4">
         {header}
-        {metrics && <div className="mt-5">{metrics}</div>}
-        {navigation && <div className="mt-4">{navigation}</div>}
+        {metrics && <div className="mt-3">{metrics}</div>}
+        {navigation && <div className="mt-3">{navigation}</div>}
       </header>
       <div
         className={cn(
-          'min-h-0 flex-1 overflow-y-auto px-4 pb-6 sm:px-7 sm:pb-8 lg:px-10',
+          'min-h-0 flex-1 overflow-y-auto p-3 sm:p-4',
           contentClassName,
         )}
       >

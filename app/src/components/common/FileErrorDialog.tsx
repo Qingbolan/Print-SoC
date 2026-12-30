@@ -28,7 +28,7 @@ export function FileErrorDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="min-w-0">
-        <DialogHeader className="min-w-0 pr-8">
+        <DialogHeader className="min-w-0">
           <div className="flex items-center gap-2 text-left">
             <AlertCircle className="size-5 shrink-0 text-destructive" />
             <DialogTitle>{title}</DialogTitle>
@@ -37,7 +37,7 @@ export function FileErrorDialog({
         </DialogHeader>
 
         {technicalDetails && (
-          <details className="min-w-0 rounded-md bg-muted/70 p-3 text-left">
+          <details className="min-h-0 min-w-0 overflow-y-auto rounded-md bg-muted/70 p-3 text-left">
             <summary className="cursor-pointer text-sm font-medium text-foreground">
               Technical details
             </summary>

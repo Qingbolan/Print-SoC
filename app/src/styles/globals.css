@@ -1,16 +1,16 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./surfaces.css";
 
 @custom-variant dark (&:is(.dark *));
 
-/* Expose the AppKit material below the webview; content panels stay opaque. */
+/* Let AppKit provide the live desktop behind the workspace. */
 html[data-native-material='acrylic'],
 html[data-native-material='acrylic'] body,
 html[data-native-material='acrylic'] #root,
 html[data-native-material='acrylic'] .app-shell,
-html[data-native-material='acrylic'] .app-sidebar-frame,
-html[data-native-material='acrylic'] .app-sidebar-frame .app-sidebar,
-html[data-native-material='acrylic'] .app-frame-background {
+.app-sidebar-frame,
+.app-sidebar-frame .app-sidebar {
   background: transparent;
 }
 
@@ -19,29 +19,47 @@ html[data-native-material='acrylic'] .app-frame-background {
 }
 
 .app-shell {
+  --sheet-preview-height: clamp(19rem, 115vw, 32rem);
   --app-rail-width: clamp(5.25rem, 6vw, 6rem);
-}
-
-html[data-native-material='acrylic'] .app-shell {
   position: relative;
   isolation: isolate;
   grid-template-rows: minmax(0, 1fr);
-  --chrome-tint: rgb(243 243 243 / 68%);
 }
 
-html.dark[data-native-material='acrylic'] .app-shell {
-  --chrome-tint: rgb(32 32 32 / 72%);
-}
-
-/* One continuous tint/noise surface over AppKit's desktop blur. */
-html[data-native-material='acrylic'] .app-shell:not([data-auth-route])::before {
+.app-shell::before,
+.app-shell[data-auth-route]::after,
+html:not([data-native-material='acrylic']) .app-shell::after {
   content: '';
   position: absolute;
-  inset: 0;
-  z-index: -1;
   pointer-events: none;
-  background: linear-gradient(var(--chrome-tint), var(--chrome-tint)),
-    url('/acrylic-noise.svg');
+  inset: 0;
+}
+
+.app-shell::before { z-index: -1; }
+
+.app-shell:not([data-auth-route])::before {
+  background: url('/acrylic-noise.svg'), var(--chrome-tint);
+}
+
+/* macOS supplies the live background outside login. Other platforms
+   sample the same campus photo as login, under the shared window tint. */
+.app-shell::after {
+  z-index: -2;
+  background: url('/nus-soc-sea-building.jpg') center / cover;
+}
+
+.app-shell:not([data-auth-route])::after {
+  inset: -80px;
+  filter: blur(48px) saturate(1.35);
+}
+
+.app-shell[data-auth-route]::before {
+  background: linear-gradient(90deg, rgb(5 32 57 / 58%), rgb(5 32 57 / 38%) 50%, rgb(5 32 57 / 58%));
+}
+
+.app-shell[data-auth-route]:has(.panel)::after {
+  inset: -24px;
+  filter: blur(12px);
 }
 
 html[data-native-material='acrylic'] .app-titlebar {
@@ -130,9 +148,28 @@ html[data-native-material='acrylic'] .app-shell[data-auth-route] > main {
   --brand-orange-border: color-mix(in srgb, var(--brand-orange) 24%, transparent);
   --brand-gold: #C9A64A;
 
-  --background: #ECECEC;
-  --workspace: #F5F5F7;
-  --foreground: #1D1D1F;
+  --background: #eff0f5;
+  --workspace: #f8f9fc;
+  --hairline: rgb(36 44 72 / 9%);
+  --chrome-tint: rgb(225 231 246 / 70%);
+  --rim-light: rgb(255 255 255 / 95%);
+  --rim-shadow: rgb(39 48 79 / 14%);
+  --lift: rgb(39 48 79 / 12%);
+  --surface-tint: rgb(248 249 255 / 76%);
+  --surface-shine: rgb(255 255 255 / 46%);
+  --panel-tint: rgb(255 255 255 / 70%);
+  --overlay-tint: rgb(250 251 255 / 79%);
+  --key-light: rgb(255 255 255 / 90%);
+  --key-edge: rgb(33 39 54 / 19%);
+  --floating-shadow: 0 1px 3px rgb(20 23 40 / 8%), 0 18px 56px rgb(20 23 40 / 18%);
+  --scrim: rgb(17 21 34 / 32%);
+  --action: #191b25;
+  --action-ink: #fff;
+  --action-hover: #303440;
+  --panel-padding: 1rem;
+  --toolbar-padding: 0.5rem;
+  --job-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.2fr) 5rem;
+  --foreground: #191b25;
 
   /* Acrylic/Mica materials */
   --acrylic-base: #FFFFFF;
@@ -152,12 +189,12 @@ html[data-native-material='acrylic'] .app-shell[data-auth-route] > main {
   --primary-subtle: var(--brand-blue-subtle);
 
   /* Secondary - cool neutral */
-  --secondary: #E8E8ED;
-  --secondary-hover: #DCDCE1;
+  --secondary: #edeff4;
+  --secondary-hover: #e3e6ee;
   --secondary-foreground: #1D1D1F;
 
   /* Accent - subtle hover surface (macOS quaternary fill) */
-  --accent: #EBEBF0;
+  --accent: #e9ecf2;
   --accent-hover: #E0E0E5;
   --accent-foreground: #1D1D1F;
 
@@ -180,22 +217,22 @@ html[data-native-material='acrylic'] .app-shell[data-auth-route] > main {
   --destructive-subtle: #FFEBEA;
 
   /* Card surfaces - calm content panels */
-  --card: #FFFFFF;
-  --card-hover: #FAFAFA;
-  --card-foreground: #1D1D1F;
-  --card-border: #E5E5EA;
+  --card: #ffffff;
+  --card-hover: #f3f4f8;
+  --card-foreground: #191b25;
+  --card-border: #e5e7ee;
 
   /* Elevated surfaces */
-  --elevated: #FFFFFF;
+  --elevated: #ffffff;
   --elevated-hover: #FFFFFF;
 
   /* Muted */
-  --muted: #F2F2F7;
+  --muted: #edeff5;
   --muted-hover: #E5E5EA;
-  --muted-foreground: #6E6E73;
+  --muted-foreground: #626675;
 
   /* Borders & Inputs */
-  --border: #D1D1D6;
+  --border: #dfe2eb;
   --border-hover: #AEAEB2;
   --input: #FFFFFF;
   --input-hover: #FFFFFF;
@@ -246,10 +283,10 @@ html[data-native-material='acrylic'] .app-shell[data-auth-route] > main {
   --theme-gradient-end: #2F6DA8;
 
   /* Sidebar */
-  --sidebar: #E8E8ED;
-  --sidebar-foreground: #3C3C43;
+  --sidebar: #ebedf5;
+  --sidebar-foreground: #242935;
   --sidebar-primary: #1D1D1F;
-  --sidebar-accent: #DCDCE1;
+  --sidebar-accent: #dfe3ed;
   --sidebar-border: #D1D1D6;
 
   /* Chart Colors - NUS SoC palette */
@@ -263,9 +300,26 @@ html[data-native-material='acrylic'] .app-shell[data-auth-route] > main {
 }
 
 .dark {
-  --background: #1E1E1E;
-  --workspace: #1C1C1E;
-  --foreground: #F5F5F7;
+  --background: #171719;
+  --workspace: #1d1d20;
+  --hairline: rgb(255 255 255 / 9%);
+  --chrome-tint: rgb(11 14 21 / 70%);
+  --rim-light: rgb(255 255 255 / 17%);
+  --rim-shadow: rgb(0 0 0 / 42%);
+  --lift: rgb(0 0 0 / 30%);
+  --surface-tint: rgb(24 25 30 / 71%);
+  --surface-shine: rgb(255 255 255 / 7%);
+  --panel-tint: rgb(37 38 43 / 68%);
+  --overlay-tint: rgb(34 35 39 / 79%);
+  --key-light: rgb(255 255 255 / 20%);
+  --key-edge: rgb(0 0 0 / 47%);
+  --floating-shadow: 0 1px 4px rgb(0 0 0 / 24%), 0 18px 56px rgb(0 0 0 / 46%);
+  --scrim: rgb(4 5 10 / 54%);
+  --action: #f0f0f2;
+  --action-ink: #19191b;
+  --action-hover: #fff;
+  --sidebar-primary: #f5f5f7;
+  --foreground: #f4f4f5;
 
   --brand-blue: #003D7C;
   --brand-blue-hover: #0E5BA8;
@@ -289,19 +343,19 @@ html[data-native-material='acrylic'] .app-shell[data-auth-route] > main {
   --mica-alt-tint: 30 30 30;
 
   /* Primary - accessible NUS Blue family for dark surfaces */
-  --primary: #1F6DAA;
-  --primary-hover: #2B7DBD;
-  --primary-active: #398DCC;
-  --primary-foreground: #FFFFFF;
+  --primary: #89bff1;
+  --primary-hover: #a6d0f5;
+  --primary-active: #72afe8;
+  --primary-foreground: #101a29;
   --primary-subtle: var(--brand-blue-subtle);
 
   /* Secondary */
-  --secondary: #3A3A3C;
-  --secondary-hover: #48484A;
+  --secondary: #353538;
+  --secondary-hover: #404044;
   --secondary-foreground: #F5F5F7;
 
   /* Accent */
-  --accent: #3A3A3C;
+  --accent: #333336;
   --accent-hover: #48484A;
   --accent-foreground: #F5F5F7;
 
@@ -315,22 +369,22 @@ html[data-native-material='acrylic'] .app-shell[data-auth-route] > main {
   --destructive-subtle: #3A1614;
 
   /* Card surfaces */
-  --card: #2C2C2E;
-  --card-hover: #323234;
-  --card-foreground: #F5F5F7;
-  --card-border: #38383A;
+  --card: #242426;
+  --card-hover: #2c2c2f;
+  --card-foreground: #f4f4f5;
+  --card-border: #363639;
 
   /* Elevated */
-  --elevated: #3A3A3C;
+  --elevated: #242426;
   --elevated-hover: #48484A;
 
   /* Muted */
-  --muted: #2C2C2E;
+  --muted: #303033;
   --muted-hover: #3A3A3C;
-  --muted-foreground: #98989D;
+  --muted-foreground: #afafb7;
 
   /* Borders & Inputs */
-  --border: #38383A;
+  --border: #3b3b40;
   --border-hover: #636366;
   --input: #1C1C1E;
   --input-hover: #232325;
@@ -348,9 +402,9 @@ html[data-native-material='acrylic'] .app-shell[data-auth-route] > main {
   --theme-gradient-end: #1F6DAA;
 
   /* Sidebar */
-  --sidebar: #262628;
-  --sidebar-foreground: #EBEBF5;
-  --sidebar-accent: #3A3A3C;
+  --sidebar: #151518;
+  --sidebar-foreground: #f1f2f8;
+  --sidebar-accent: #29292c;
   --sidebar-border: #38383A;
 
   /* Charts - adjusted for dark */
@@ -399,6 +453,14 @@ html[data-native-material='acrylic'] .app-shell[data-auth-route] > main {
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-popover: var(--elevated);
+  --color-popover-foreground: var(--foreground);
+  --color-hairline: var(--hairline);
+  --color-action: var(--action);
+  --color-action-ink: var(--action-ink);
+  --color-action-hover: var(--action-hover);
   --color-sidebar-foreground: var(--sidebar-foreground);
 
   /* Radius mappings */

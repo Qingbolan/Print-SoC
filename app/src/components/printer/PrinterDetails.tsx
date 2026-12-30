@@ -26,16 +26,16 @@ export function PrinterDetails({ initialPrinter, onClose }: { initialPrinter: Pr
   const directions = destination ? `https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=walking${validPosition ? `&origin=${validPosition.lat},${validPosition.lng}` : ''}` : null
   const isDefault = store.settings.defaultPrinter === printer.queue_name
   return <div className="flex min-h-0 flex-1 flex-col">
-    <header className="shrink-0 px-6 pb-5 pt-8 sm:px-8">
-      <p className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground"><MapPin className="size-3.5" />{printer.location.building} · {printer.location.floor}</p>
-      <h3 className="pr-8 text-2xl font-semibold tracking-tight">{printer.group_id || printer.name}</h3>
+    <header className="shrink-0 border-b border-hairline p-4">
+      <p className="mb-2 flex items-center gap-1.5 pr-10 text-xs text-muted-foreground"><MapPin className="size-3.5" />{printer.location.building} · {printer.location.floor}</p>
+      <h3 className="pr-8 text-xl font-semibold tracking-tight">{printer.group_id || printer.name}</h3>
       <p className="mt-1 text-sm text-muted-foreground">{printer.location.room}</p>
       <p className="mt-3 text-xs text-muted-foreground">{printer.supports_color ? text.color : text.mono} <span aria-hidden="true">·</span> {printer.supported_paper_sizes.join(' / ')}</p>
       {variants.length > 1 && <div className="mt-5">
         <SegmentedControl ariaLabel={text.queueChoice} value={queue} onValueChange={setQueue} mobileLayout="equal" items={variants.map(item => ({ value: item.queue_name, label: item.variant === 'sx' ? text.simplex : item.variant === 'dx' ? text.duplex : item.queue_name }))} />
       </div>}
     </header>
-    <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 sm:px-8">
+    <div className="min-h-0 flex-1 overflow-y-auto p-4">
       <QueueDetails key={queue} queue={queue} active />
       <details className="group mt-6 border-t border-border/60 pt-4">
         <summary className="flex cursor-pointer list-none items-center justify-between py-1 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">{text.printerInfo}<ChevronDown className="size-4 transition-transform group-open:rotate-180" /></summary>
@@ -50,8 +50,8 @@ export function PrinterDetails({ initialPrinter, onClose }: { initialPrinter: Pr
         </div>}
       </details>
     </div>
-    <footer className="grid shrink-0 grid-cols-1 items-center gap-2 border-t border-border/60 bg-background px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex sm:gap-3 sm:px-8">
-      <Button variant="ghost" size="sm" disabled={isDefault} className="gap-2" onClick={() => store.setSettings({ defaultPrinter: queue })}>{isDefault ? <Check className="size-4" /> : <Star className="size-4" />}{isDefault ? text.defaultPrinter : text.setDefault}</Button>
+    <footer className="panel-actions pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <Button variant="secondary" size="sm" disabled={isDefault} className="gap-2" onClick={() => store.setSettings({ defaultPrinter: queue })}>{isDefault ? <Check className="size-4" /> : <Star className="size-4" />}{isDefault ? text.defaultPrinter : text.setDefault}</Button>
       <Button className="order-first sm:order-none sm:ml-auto" disabled={['Offline', 'Error', 'OutOfPaper'].includes(printer.status)} onClick={() => { store.setQuickPrintPrinter(queue); onClose(); navigate('/home') }}>{text.usePrinter}<ArrowUpRight className="size-4" /></Button>
     </footer>
   </div>

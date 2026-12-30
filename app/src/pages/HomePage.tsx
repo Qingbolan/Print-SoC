@@ -179,8 +179,8 @@ export default function ModernHomePageV2() {
       contentWidth="full"
     >
       <div className="grid items-stretch gap-4 lg:h-full lg:min-h-0 lg:grid-cols-3">
-        <section className="flex min-h-0 flex-col overflow-hidden rounded-md bg-card lg:col-span-2">
-          <div className="flex items-start justify-between gap-4 px-5 pb-4 pt-5 sm:px-6">
+        <section className="flex min-h-0 flex-col overflow-hidden panel lg:col-span-2">
+          <div className="flex items-start justify-between gap-4 px-4 py-3">
             <div>
               <p className="text-xs font-semibold uppercase text-primary">New job</p>
               <h2 className="mt-1 text-lg font-semibold text-foreground">Add a document or image</h2>
@@ -188,7 +188,7 @@ export default function ModernHomePageV2() {
             <span className="font-mono text-xs text-muted-foreground">PDF / Images / Office</span>
           </div>
           <div
-            className={`relative mx-3 mb-3 flex flex-1 items-center justify-center overflow-hidden rounded-md border border-dashed px-6 py-16 transition-colors sm:mx-4 sm:mb-4 sm:py-24 ${
+            className={`relative mx-3 mb-3 flex flex-1 items-center justify-center overflow-hidden rounded-md border border-dashed px-6 py-16 transition-colors sm:py-16 ${
               isDragging
                 ? 'border-[var(--border-hover)] bg-primary/7'
                 : 'border-[var(--border-hover)]/70 bg-workspace'
@@ -244,8 +244,8 @@ export default function ModernHomePageV2() {
           </div>
         </section>
 
-        <aside className="flex min-h-0 flex-col overflow-hidden rounded-md bg-card">
-          <div className="flex items-center justify-between gap-4 px-5 py-4">
+        <aside className="flex min-h-0 flex-col overflow-hidden panel">
+          <div className="flex items-center justify-between gap-4 px-4 py-3">
             <div className="min-w-0">
               <h2 className="text-base font-semibold text-foreground">Recent activity</h2>
               <p className="mt-0.5 truncate text-xs text-muted-foreground">Submitted from this device</p>
@@ -290,8 +290,8 @@ export default function ModernHomePageV2() {
       </div>
 
       {draftJobs.length > 0 && (
-        <section className="mt-4 overflow-hidden rounded-md bg-card">
-          <div className="flex items-center gap-3 px-5 py-4 sm:px-6">
+        <section className="mt-4 overflow-hidden panel">
+          <div className="flex items-center gap-3 px-4 py-3">
             <Edit3 className="size-4 text-primary" />
             <h2 className="text-base font-semibold text-foreground">Continue drafts</h2>
             <span className="ml-auto text-xs tabular-nums text-muted-foreground">{draftJobs.length}</span>
@@ -301,7 +301,7 @@ export default function ModernHomePageV2() {
               <div
                 key={draft.id}
                 onClick={() => handleContinueDraft(draft)}
-                className="group flex w-full cursor-pointer items-center gap-3 overflow-hidden px-5 py-3 transition-colors hover:bg-primary/5 sm:px-6"
+                className="group flex w-full cursor-pointer items-center gap-3 overflow-hidden px-4 py-3 transition-colors hover:bg-primary/5"
               >
                 <FileText className="size-4 shrink-0 text-primary" />
                 <div className="min-w-0 flex-1 overflow-hidden text-left">

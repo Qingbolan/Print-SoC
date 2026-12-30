@@ -49,7 +49,7 @@ const statusConfig: Record<
     label: 'Pending',
   },
   Uploading: {
-    color: 'bg-accent/10 text-accent border-accent/20',
+    color: 'bg-primary/10 text-primary border-primary/20',
     icon: <Upload className="w-4 h-4" />,
     label: 'Uploading',
   },
@@ -187,13 +187,13 @@ export default function JobsPage() {
         />
       }
       metrics={
-        <div className="grid grid-cols-3 overflow-hidden rounded-md bg-card">
+        <div className="grid grid-cols-3 overflow-hidden panel">
           {[
             { label: 'Active', value: activeJobs.length, icon: Clock },
             { label: 'Left queue', value: completedJobs.filter(j => j.status === 'Completed').length, icon: CheckCircle2 },
             { label: 'Failed', value: completedJobs.filter(j => j.status === 'Failed').length, icon: XCircle },
           ].map(({ label, value, icon: Icon }, index) => (
-            <div key={label} className={`flex min-w-0 items-center gap-3 px-4 py-3 sm:px-5 ${index > 0 ? 'border-l border-border/60' : ''}`}>
+            <div key={label} className={`flex min-w-0 items-center gap-3 px-4 py-3 ${index > 0 ? 'border-l border-border/60' : ''}`}>
               <Icon className="hidden size-4 shrink-0 text-primary sm:block" />
               <div className="min-w-0">
                 <div className="text-lg font-semibold leading-5 tabular-nums text-foreground">{value}</div>
@@ -218,7 +218,7 @@ export default function JobsPage() {
       contentWidth="wide"
     >
         {displayJobs.length === 0 ? (
-          <div className="flex items-center justify-center rounded-md bg-card px-6 py-16 text-center text-muted-foreground">
+          <div className="flex items-center justify-center panel px-6 py-16 text-center text-muted-foreground">
             <div>
             <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
             <p className="text-sm font-medium text-foreground">
@@ -230,17 +230,17 @@ export default function JobsPage() {
             </div>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-md bg-card">
-            <div className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] items-center gap-4 bg-muted/70 px-5 py-2.5 text-xs font-semibold uppercase text-muted-foreground md:grid">
+          <div className="overflow-hidden panel">
+            <div className="hidden grid-cols-[var(--job-columns)] items-center gap-4 bg-muted/70 px-4 py-2 text-xs font-medium text-muted-foreground md:grid">
               <span>Document</span>
               <span>Status</span>
               <span>Options</span>
               <span>Submitted</span>
               <span className="text-right">Actions</span>
             </div>
-            <div className="divide-y divide-border/60">
+            <div className="divide-y divide-hairline">
             {displayJobs.map((job) => (
-              <div key={job.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 px-4 py-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] md:px-5">
+              <div key={job.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 px-4 py-3 md:grid-cols-[var(--job-columns)] md:px-4">
                 <div className="flex min-w-0 items-start gap-3">
                   <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
                     <FileText className="size-4" />
@@ -286,7 +286,7 @@ export default function JobsPage() {
                     {selectedTab === 'active' ? (
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <Button variant="outline" size="icon" className="text-destructive hover:text-destructive/80 max-md:w-auto max-md:px-3" title="Cancel job" aria-label="Cancel job">
+                          <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive/80 max-md:w-auto max-md:px-3" title="Cancel job" aria-label="Cancel job">
                             <Ban className="w-4 h-4" />
                             <span className="md:hidden">Cancel</span>
                           </Button>
@@ -309,7 +309,7 @@ export default function JobsPage() {
                     ) : (
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <Button variant="outline" size="icon" className="text-destructive hover:text-destructive/80 max-md:w-auto max-md:px-3" title="Delete job" aria-label="Delete job">
+                          <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive/80 max-md:w-auto max-md:px-3" title="Delete job" aria-label="Delete job">
                             <Trash2 className="w-4 h-4" />
                             <span className="md:hidden">Delete</span>
                           </Button>

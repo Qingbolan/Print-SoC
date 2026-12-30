@@ -141,7 +141,7 @@ export default function PrintQueuePage() {
         }
         contentWidth="wide"
       >
-        <div className="overflow-hidden rounded-md bg-card">
+        <div className="overflow-hidden panel">
           <div className="p-6 sm:p-7">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary/8 text-primary">
@@ -195,7 +195,7 @@ export default function PrintQueuePage() {
         />
       }
       metrics={
-        <div className="flex flex-col gap-4 rounded-md bg-card px-4 py-4 lg:flex-row lg:items-center lg:justify-between lg:px-5">
+        <div className="flex flex-col gap-2 panel p-2 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-6">
             <div>
               <div className="text-lg font-semibold tabular-nums text-foreground">{filteredPrinters.filter((p) => p.status === 'Online').length}</div>
@@ -255,7 +255,7 @@ export default function PrintQueuePage() {
           />
         </div>
       ) : (
-        <div className="overflow-hidden rounded-md bg-card">
+        <div className="overflow-hidden panel">
             <div className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,.7fr)_auto] items-center gap-4 bg-muted/70 px-5 py-2.5 text-xs font-semibold uppercase text-muted-foreground md:grid">
               <span>Printer / queue</span>
               <span>Location</span>

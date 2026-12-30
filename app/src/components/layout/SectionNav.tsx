@@ -18,7 +18,7 @@ interface SectionNavProps {
 
 export function SectionNav({ label, value, items, onValueChange, footer }: SectionNavProps) {
   return (
-    <aside className="sticky top-0 hidden rounded-md bg-muted/55 p-1.5 lg:block">
+    <aside className="sticky top-0 hidden rounded-lg bg-muted/70 p-1 lg:block">
       <div className="px-2.5 pb-2 pt-1.5 text-xs font-semibold uppercase text-muted-foreground">
         {label}
       </div>
@@ -30,7 +30,7 @@ export function SectionNav({ label, value, items, onValueChange, footer }: Secti
             onClick={() => onValueChange(itemValue)}
             aria-current={value === itemValue ? 'page' : undefined}
             className={cn(
-              'flex h-10 w-full items-center gap-3 rounded-md px-2.5 text-sm transition-colors',
+              'flex h-10 w-full items-center gap-2 rounded-md px-3 text-sm transition-colors',
               value === itemValue
                 ? 'bg-card font-medium text-foreground'
                 : 'text-muted-foreground hover:bg-card/70 hover:text-foreground',

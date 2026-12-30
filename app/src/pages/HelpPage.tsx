@@ -77,7 +77,7 @@ export default function HelpPage() {
           }
         />
 
-        <article className="min-w-0 overflow-hidden rounded-md bg-card lg:col-span-3">
+        <article className="min-w-0 overflow-hidden panel lg:col-span-3">
           {selectedTab === 'guide' && (
             <>
               <div className="px-5 py-6 sm:px-7">
@@ -88,7 +88,7 @@ export default function HelpPage() {
                 </p>
               </div>
 
-              <div className="grid gap-4 bg-workspace/70 px-5 py-5 sm:grid-cols-2 sm:px-7">
+              <div className="grid gap-4 bg-workspace/70 p-4 sm:grid-cols-2">
                 <div>
                   <div className="flex items-center gap-2 text-sm font-semibold"><Server className="size-4 text-primary" /> Student server</div>
                   <code className="mt-2 block font-mono text-xs text-muted-foreground">stu.comp.nus.edu.sg</code>
@@ -115,7 +115,7 @@ export default function HelpPage() {
                 </ol>
               </section>
 
-              <section className="bg-workspace/70 px-5 py-5 sm:px-7">
+              <section className="bg-workspace/70 p-4">
                 <h3 className="text-sm font-semibold text-foreground">Before submission</h3>
                 <div className="mt-3 grid gap-3 sm:grid-cols-3">
                   {['Connect to the SoC server', 'Use a valid PDF document', 'Confirm available print quota'].map((item) => (
@@ -187,7 +187,7 @@ export default function HelpPage() {
                   </AccordionItem>
                 </Accordion>
               </div>
-              <div className="flex flex-col gap-4 bg-workspace/70 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+              <div className="flex flex-col gap-4 bg-workspace/70 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <div className="text-sm font-semibold text-foreground">Still need help?</div>
                   <div className="mt-1 text-xs text-muted-foreground">Contact SoC Technical Services about account or queue failures.</div>

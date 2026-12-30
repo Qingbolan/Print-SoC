@@ -34,17 +34,14 @@ interface JobDetailDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
-const statusConfig: Record<
-  PrintJobStatus,
-  { color: string; label: string }
-> = {
-  Pending: { color: 'bg-muted-foreground', label: 'Pending' },
-  Uploading: { color: 'bg-accent', label: 'Uploading' },
-  Queued: { color: 'bg-warning text-warning-foreground', label: 'Queued' },
-  Printing: { color: 'bg-primary', label: 'Printing' },
-  Completed: { color: 'bg-success', label: 'Left queue' },
-  Failed: { color: 'bg-destructive', label: 'Failed' },
-  Cancelled: { color: 'bg-muted-foreground', label: 'Cancelled' },
+const statusColors: Record<PrintJobStatus, string> = {
+  Pending: 'bg-muted text-muted-foreground',
+  Uploading: 'bg-primary/10 text-primary',
+  Queued: 'bg-warning/15 text-warning-foreground',
+  Printing: 'bg-primary/10 text-primary',
+  Completed: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300',
+  Failed: 'bg-red-500/10 text-red-800 dark:text-red-300',
+  Cancelled: 'bg-muted text-muted-foreground',
 }
 
 export function JobDetailDialog({ job, open, onOpenChange }: JobDetailDialogProps) {
@@ -71,6 +68,7 @@ export function JobDetailDialog({ job, open, onOpenChange }: JobDetailDialogProp
 
   useEffect(() => {
     setCurrentPage(1)
+    setNumPages(0)
   }, [job?.id])
 
   useEffect(() => {
@@ -117,15 +115,15 @@ export function JobDetailDialog({ job, open, onOpenChange }: JobDetailDialogProp
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="inset-4 flex h-auto w-auto max-w-none translate-x-0 translate-y-0 flex-col overflow-hidden p-0 sm:max-w-none">
-        <DialogHeader className="px-6 pt-6 pb-4 border-b border-border/50 flex-shrink-0">
-          <div className="flex items-start justify-between gap-4 pr-8">
+      <DialogContent className="inset-4 flex h-auto w-auto max-w-none gap-0 translate-x-0 translate-y-0 flex-col overflow-hidden p-0 sm:max-w-none">
+        <DialogHeader className="border-b border-hairline p-4 shrink-0">
+          <div className="flex items-start justify-between gap-3 pr-12 sm:pr-10">
             <div className="flex-1 min-w-0">
               <DialogTitle className="flex items-center gap-2 text-lg">
                 <FileText className="w-5 h-5 flex-shrink-0" />
                 <span className="truncate">{job.name}</span>
               </DialogTitle>
-              <div className="flex items-center gap-3 mt-2 text-sm text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1">
                   <Printer className="w-4 h-4" />
                   {job.printer}
@@ -138,23 +136,23 @@ export function JobDetailDialog({ job, open, onOpenChange }: JobDetailDialogProp
             </div>
             <Badge
               variant="secondary"
-              className={`${statusConfig[job.status].color} text-white flex-shrink-0`}
+              className={`${statusColors[job.status]} shrink-0`}
             >
               {jobStatusLabel(job, locale)}
             </Badge>
           </div>
         </DialogHeader>
 
-        {job.native && <div className="border-b border-border px-6 py-3 text-sm">
+        {job.native && <div className="border-b border-hairline px-4 py-3 text-sm">
           <p className="font-medium">System printer · CUPS #{job.native.cups_job_id}</p>
           <p className="text-muted-foreground">This preview is the PDF rendered by your system print dialog. Page selection, rotation and pages per sheet have already been applied.</p>
           <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
             {Object.entries(job.native.options).map(([key, value]) => <div key={key} className="flex gap-1"><dt>{nativeOptionLabels[key] || key}:</dt><dd>{nativeValueLabels[value] || value}</dd></div>)}
           </dl>
         </div>}
-        <div className="grid min-h-0 flex-1 overflow-hidden md:grid-cols-3">
+        <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-3">
           {/* PDF Preview */}
-          <div className="flex min-w-0 flex-col overflow-hidden bg-muted/30 md:col-span-2">
+          <div className="flex min-w-0 flex-col overflow-hidden bg-muted/30 md:col-span-2 max-md:min-h-64">
             {loading ? (
               <div className="flex-1 flex items-center justify-center">
                 <div className="text-center">
@@ -173,7 +171,7 @@ export function JobDetailDialog({ job, open, onOpenChange }: JobDetailDialogProp
             ) : pdfUrl ? (
               <>
                 {/* Page navigation */}
-                <div className="px-4 py-2 border-b border-border/50 bg-background flex items-center justify-center gap-2">
+                <div className="panel-bar justify-center">
                   <Button
                     onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                     disabled={currentPage <= 1}
@@ -184,7 +182,7 @@ export function JobDetailDialog({ job, open, onOpenChange }: JobDetailDialogProp
                     <ChevronLeft className="w-4 h-4" />
                   </Button>
                   <span className="whitespace-nowrap px-3 text-center text-sm font-medium tabular-nums">
-                    {currentPage} / {numPages}
+                    {numPages ? `${currentPage} / ${numPages}` : '…'}
                   </span>
                   <Button
                     onClick={() => setCurrentPage(p => Math.min(numPages, p + 1))}
@@ -199,7 +197,7 @@ export function JobDetailDialog({ job, open, onOpenChange }: JobDetailDialogProp
 
                 {/* PDF viewer */}
                 <div ref={previewRef} className="flex flex-1 items-center justify-center overflow-auto p-4">
-                  <div className="shadow-lg rounded-lg overflow-hidden bg-white">
+                  <div className="shadow-lg overflow-hidden bg-white">
                     <PdfDocument
                       file={pdfUrl}
                       onLoadSuccess={onDocumentLoadSuccess}
@@ -223,7 +221,7 @@ export function JobDetailDialog({ job, open, onOpenChange }: JobDetailDialogProp
           </div>
 
           {/* Settings panel */}
-          <div className="overflow-y-auto bg-background">
+          <div className="overflow-y-auto bg-card">
             <div className="p-4 space-y-4">
               <JobProgress jobId={job.id} initialJob={job} />
               <h3 className="text-sm font-semibold text-foreground">{job.native ? 'Rendered document' : 'Print Settings'}</h3>
