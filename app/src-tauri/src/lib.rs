@@ -15,6 +15,9 @@ mod process_service;
 mod print_service;
 mod job_lifecycle;
 mod submission_receipt;
+mod submission_pdf;
+#[cfg(all(test, unix))]
+mod test_history;
 mod queue_status;
 mod ssh_service;
 mod scp_transfer;
@@ -100,6 +103,7 @@ pub fn run() {
             print_get_backup_path,
             print_cleanup_history,
             print_get_storage_info,
+            integration_service::desktop_update_policy,
             integration_get_status,
             integration_add_virtual_printer,
             integration_test_mcp,

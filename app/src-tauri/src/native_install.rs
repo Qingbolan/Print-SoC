@@ -387,7 +387,8 @@ pub fn install(args: &[String]) -> Result<(), String> {
     let receipt = staging.path().join("status.json");
     private_write(
         &receipt,
-        b"{\"configured\":true,\"account_source\":\"native-rust-v1\"}",
+        serde_json::json!({"configured": true, "account_source": "native-rust-v1",
+            "version": env!("CARGO_PKG_VERSION")}).to_string().as_bytes(),
     )?;
     {
         let _stage = Stage::new(

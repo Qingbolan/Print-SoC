@@ -11,8 +11,14 @@ An independent community project by [Silan Hu](https://silan.tech), not an offic
 ## Installation
 
 ```bash
-pip install print-at-soc
+python3 -m pip install --upgrade print-at-soc
+print-soc --install
 ```
+
+The first normal launch also offers desktop installation. On macOS the launcher
+registers **Print@SoC** in `~/Applications` for Finder and Spotlight. The desktop
+checks for new releases once a day. Use **Settings → Advanced** to check now or
+update an older system printer after finishing any pending jobs.
 
 ## Commands
 

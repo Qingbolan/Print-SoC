@@ -1,4 +1,4 @@
-import { savePassword, savedAccountConfig } from '@/lib/credentials'
+import { savedAccountConfig } from '@/lib/credentials'
 import type { SSHConfig } from '@/types/printer'
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -32,76 +32,34 @@ export default function LoginPage() {
   const submission = useRef(false)
   const [autoLoginAttempted, setAutoLoginAttempted] = useState(false)
 
-  const canUseSavedPassword = Boolean(rememberMe && savedCredentials?.passwordSaved &&
-    savedCredentials.serverType === serverType && savedCredentials.username === username)
+  const profile = savedCredentials?.serverType === serverType && savedCredentials?.username === username.trim()
+    ? savedCredentials : null
+  const canUseSavedPassword = Boolean(rememberMe && profile && profile.passwordSaved !== false)
+  const endpoint = profile ? savedAccountConfig(profile) : {
+    host: `${serverType}.comp.nus.edu.sg`, port: 22, username: username.trim(),
+  }
 
-  // Build SSH config from current state
-  const buildConfig = (server: 'stu' | 'stf', user: string, pass: string) => ({
-    host: server === 'stu' ? 'stu.comp.nus.edu.sg' : 'stf.comp.nus.edu.sg',
-    port: 22,
-    username: user,
-    auth_type: { type: 'Password' as const, password: pass },
-  })
-
-  // Perform login with given config
-  const performLogin = async (
-    config: SSHConfig,
-    server: 'stu' | 'stf',
-    user: string,
-    remember: boolean,
-    isSavedProfileLogin: boolean
-  ) => {
-    const isDebugMode = import.meta.env.VITE_DEBUG_OFFLINE === 'true'
-
-    if (isDebugMode) {
-      // Debug mode: skip actual SSH connection
-      console.log('🔧 Debug mode - Skipping SSH connection')
-      toast.info('🔧 Debug Mode: Skipping SSH connection')
+  const performLogin = async (config: SSHConfig) => {
+    if (import.meta.env.VITE_DEBUG_OFFLINE === 'true') {
+      toast.info('Debug Mode: Skipping SSH connection')
       setConnectedSession(config)
-      if (remember) {
-        setSavedCredentials({ serverType: server, username: user, rememberMe: true })
+      if (rememberMe && serverType) {
+        setSavedCredentials({ serverType, username: config.username, rememberMe: true, passwordSaved: false })
       } else {
         setSavedCredentials(null)
       }
-      hideSplash()
-      navigate('/home')
-      return
-    }
-
-    if (!isSavedProfileLogin) {
-      toast.info(`Connecting to ${server.toUpperCase()} server...`)
-    }
-
-    // Backend handles retries - single call
-    const result = await connect(config)
-
-    if (result.success) {
-      try {
-        if (remember) {
-          if (config.auth_type.type === 'Password') await savePassword(config, savedCredentials)
-          setSavedCredentials({ serverType: server, username: user, rememberMe: true, passwordSaved: true })
-          // Keep a reference to the OS credential, not the password, in frontend session state.
-          setConnectedSession({ ...config, auth_type: { type: 'StoredPassword' } })
-        } else if (savedCredentials) {
-          setSavedCredentials({ ...savedCredentials, rememberMe: false })
-        }
-      } catch (error) {
-        toast.error(`Connected, but password storage failed: ${error instanceof Error ? error.message : String(error)}`)
-      }
-      setPassword('')
-      toast.success(`Connected to ${server.toUpperCase()}!`)
-      hideSplash() // Hide splash before navigating
-      navigate('/home')
     } else {
-      const errorMsg = result.error || 'Connection failed'
-      hideSplash() // Hide splash to show login form
-      if (isSavedProfileLogin) {
-        toast.error('Saved profile login failed. Please login manually.')
-      } else {
-        toast.error(errorMsg)
+      const result = await connect(config, rememberMe)
+      if (!result.success) {
+        toast.error(result.error)
+        return
       }
-      console.error('SSH connection error:', errorMsg)
+      if (result.warning) toast.error(`Connected, but password storage failed: ${result.warning}`)
+      else toast.success(`Connected to ${config.host}`)
     }
+    setPassword('')
+    hideSplash()
+    navigate('/home')
   }
 
   // Restore identity only; the backend reads the saved password when Connect is pressed.
@@ -114,7 +72,7 @@ export default function LoginPage() {
       setPassword('')
       setRememberMe(savedCredentials.rememberMe)
       setStep('credentials')
-      if (!savedCredentials.passwordSaved || !savedCredentials.rememberMe) toast.info('Saved account loaded. Enter your password to connect.')
+      if (savedCredentials.passwordSaved === false || !savedCredentials.rememberMe) toast.info('Saved account loaded. Enter your password to connect.')
       hideSplash() // Show login form
     } else if (!savedCredentials && !autoLoginAttempted) {
       // No saved credentials - show welcome screen
@@ -125,13 +83,16 @@ export default function LoginPage() {
   }, [savedCredentials, autoLoginAttempted])
 
   const handleConnect = async () => {
-    if (submission.current || !username || (!password && !canUseSavedPassword) || !serverType) return
+    if (submission.current || !username.trim() || (!password && !canUseSavedPassword) || !serverType) return
 
-    const config = password ? buildConfig(serverType, username, password) : savedAccountConfig(savedCredentials!)
+    const config: SSHConfig = {
+      ...endpoint,
+      auth_type: password ? { type: 'Password', password } : { type: 'StoredPassword' },
+    }
     submission.current = true
     setSubmitting(true)
     try {
-      await performLogin(config, serverType, username, rememberMe, false)
+      await performLogin(config)
     } finally {
       submission.current = false
       setSubmitting(false)
@@ -210,6 +171,7 @@ export default function LoginPage() {
                 <motion.button
                   whileTap={{ scale: 0.98 }}
                   onClick={() => {
+                    setPassword('')
                     setServerType('stu')
                     setStep('credentials')
                   }}
@@ -224,6 +186,7 @@ export default function LoginPage() {
                 <motion.button
                   whileTap={{ scale: 0.98 }}
                   onClick={() => {
+                    setPassword('')
                     setServerType('stf')
                     setStep('credentials')
                   }}
@@ -264,7 +227,7 @@ export default function LoginPage() {
                   Sign in to {serverType.toUpperCase()}
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  {serverType}.comp.nus.edu.sg
+                  {endpoint.host}{endpoint.port !== 22 && `:${endpoint.port}`}
                 </p>
               </div>
 
@@ -278,14 +241,17 @@ export default function LoginPage() {
               >
                 <div className="space-y-2">
                   <label htmlFor="username" className="text-sm font-medium text-foreground">
-                    NUSNET ID
+                    SoC Unix username
                   </label>
                   <Input
                     id="username"
                     type="text"
-                    placeholder="Your (SOC)ID [e.g. silan-hu]"
+                    placeholder="Your SoC Unix username"
                     value={username}
-                    onChange={(e) => setUsername(e.target.value)}
+                    onChange={(e) => {
+                      setUsername(e.target.value)
+                      setPassword('')
+                    }}
                     className="h-10 text-sm"
                     autoFocus
                     autoComplete="username"
@@ -296,12 +262,12 @@ export default function LoginPage() {
 
                 <div className="space-y-2">
                   <label htmlFor="password" className="text-sm font-medium text-foreground">
-                    Password
+                    SoC Unix password
                   </label>
                   <Input
                     id="password"
                     type="password"
-                    placeholder={canUseSavedPassword ? "Saved securely — enter a new password to replace" : "Enter your password"}
+                    placeholder={canUseSavedPassword ? "Leave blank to use the system password store" : "Enter your password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="h-10 text-sm"
@@ -325,13 +291,13 @@ export default function LoginPage() {
                 </div>
 
                 <p className="text-xs text-muted-foreground">
-                  Optional. macOS may ask you to authorize Keychain access. Leave unchecked and enter your password to connect without accessing Keychain. Existing saved passwords remain until you clear the account or log out.
+                  Optional. Enter your password each time or save it in secure device storage. Clear the account or log out to remove the saved password.
                 </p>
 
                 <Button
                   type="submit"
                   className="h-10 w-full bg-primary text-sm text-white hover:bg-[var(--primary-hover)]"
-                  disabled={submitting || isConnecting || !username || (!password && !canUseSavedPassword)}
+                  disabled={submitting || isConnecting || !username.trim() || (!password && !canUseSavedPassword)}
                   aria-label={isConnecting ? 'Connecting to server' : 'Connect to server'}
                 >
                   {isConnecting ? (

@@ -109,6 +109,11 @@ def maybe_auto_update():
         if not current:
             return
         release = service.latest(timeout=3)
+        # The GUI can display this result without another request at launch.
+        fresh = read_settings()
+        if fresh == settings:
+            fresh['latest_version'] = release.version
+            write_settings(fresh)
         if Version(release.version) <= Version(current):
             return
         if settings['mode'] == 'apply' and platform.system() != 'Windows':

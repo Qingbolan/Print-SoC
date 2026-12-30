@@ -83,6 +83,8 @@ impl SSHConnectionManager {
     }
 
     fn begin_connection(&mut self) -> u64 {
+        self.session = None;
+        self.config = None;
         self.generation = self.generation.wrapping_add(1);
         self.generation
     }
@@ -99,8 +101,6 @@ impl SSHConnectionManager {
 
     fn disconnect(&mut self) {
         self.begin_connection();
-        self.session = None;
-        self.config = None;
     }
 
     #[allow(dead_code)]
@@ -189,7 +189,7 @@ pub fn ssh_upload_file(
     local_path: String,
     remote_path: String,
 ) -> ApiResponse<String> {
-    match upload_with_progress(&SSHIdentity::from(&config), &local_path, &remote_path, &mut |_, _| Ok(())) {
+    match upload_with_progress(&SSHIdentity::from(&config), Path::new(&local_path), &remote_path, &mut |_, _| Ok(())) {
         Ok(_) => ApiResponse::success(format!("File uploaded to {}", remote_path)),
         Err(e) => ApiResponse::error(format!("File upload failed; print command was not sent: {}", e)),
     }
@@ -500,9 +500,6 @@ fn build_lpr_command_with_options(printer:&str,file_path:&str,settings:&PrintSet
         ColorMode::Monochrome => command.push_str(" -o print-color-mode=monochrome"),
         ColorMode::Color => command.push_str(" -o print-color-mode=color"),
     }
-    if settings.copies > 1 {
-        command.push_str(&format!(" '-#' {}", settings.copies));
-    }
     for (key,value) in options { command.push_str(&format!(" -o {}",shell_quote(&format!("{key}={value}")))); }
     command.push_str(&format!(" {}", shell_quote(file_path)));
     Ok(command)
@@ -525,20 +522,10 @@ const KEEPALIVE_INTERVAL_SECS: u32 = 30;
 
 /// Connect and store a persistent SSH session
 fn connect_persistent(config: &SSHConfig) -> Result<String, Box<dyn std::error::Error>> {
-    let (generation, active) = {
-        let mut manager = SSH_MANAGER.lock().map_err(|_| "Connection state unavailable")?;
-        (manager.begin_connection(), manager.get_config())
-    };
-    // Resolve saved credentials once per connection lifecycle. Reconnects use only
-    // the in-memory session secret, which disconnect_persistent clears.
+    let generation = SSH_MANAGER.lock().map_err(|_| "Connection state unavailable")?.begin_connection();
     let mut resolved = config.clone();
     if matches!(resolved.auth_type, SSHAuthType::StoredPassword) {
-        let password = match active {
-            Some(SSHConfig { host, port, username, auth_type: SSHAuthType::Password { password } })
-                if host == config.host && port == config.port && username == config.username => password,
-            _ => crate::credential_service::load_password(config)?,
-        };
-        resolved.auth_type = SSHAuthType::Password { password };
+        resolved.auth_type = SSHAuthType::Password { password: crate::credential_service::load_password(config)? };
     }
     let session = create_ssh_session(&resolved)?;
 
@@ -675,7 +662,7 @@ fn execute_with_persistent_session(command: &str) -> Result<String, Box<dyn std:
 /// Upload file using persistent session
 pub(crate) fn upload_with_progress(
     account: &SSHIdentity,
-    local_path: &str,
+    local_path: &Path,
     remote_path: &str,
     progress: &mut impl FnMut(u64, u64) -> std::io::Result<()>,
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -1006,7 +993,7 @@ Queue: no printable jobs in queue
                     settings.booklet = booklet;
                     assert_eq!(
                         build_lpr_command("psts-sx", "/tmp/alice's file.pdf", &settings).unwrap(),
-                        format!("lpr -P psts-{} -o sides={} '-#' 2 {}", suffix, sides,
+                        format!("lpr -P psts-{} -o sides={} {}", suffix, sides,
                             shell_quote("/tmp/alice's file.pdf"))
                     );
                 }

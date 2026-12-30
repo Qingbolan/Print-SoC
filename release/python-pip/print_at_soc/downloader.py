@@ -13,30 +13,6 @@ from .config import (
 )
 
 
-def _find_macos_app_binary(base_dir: Path) -> Optional[Path]:
-    """Best-effort search for the executable inside any .app bundle."""
-    try:
-        for app_dir in base_dir.rglob("*.app"):
-            macos_dir = app_dir / "Contents" / "MacOS"
-            if macos_dir.is_dir():
-                executables = []
-                others = []
-                for child in macos_dir.iterdir():
-                    if child.is_file():
-                        mode = child.stat().st_mode
-                        if mode & 0o111:
-                            executables.append(child)
-                        else:
-                            others.append(child)
-                if executables:
-                    return executables[0]
-                if others:
-                    return others[0]
-    except Exception:
-        pass
-    return None
-
-
 def get_platform_key() -> str:
     """Get the platform key for current system"""
     system = platform.system().lower()
@@ -73,14 +49,9 @@ def get_binary_path() -> Path:
     expected_path = BINARY_DIR / config["executable_path"]
 
     if config["is_bundle"]:
-        if expected_path.exists():
-            return expected_path
-
-        discovered = _find_macos_app_binary(BINARY_DIR)
-        if discovered is not None:
-            return discovered
-
-        return expected_path
+        from .mac_application import BUNDLE, executable
+        bundle = BINARY_DIR / BUNDLE
+        return executable(bundle) if bundle.exists() else expected_path
 
     if platform_key == "windows_x86_64":
         discovered_win = _find_windows_installed_exe()
@@ -97,9 +68,6 @@ def is_installed() -> bool:
             return True
 
         platform_key = get_platform_key()
-        if PLATFORM_BINARIES[platform_key]["is_bundle"]:
-            discovered = _find_macos_app_binary(BINARY_DIR)
-            return discovered is not None and discovered.exists()
         if platform_key == "windows_x86_64":
             exe = _find_windows_installed_exe()
             return exe is not None and exe.exists()

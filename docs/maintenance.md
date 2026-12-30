@@ -23,26 +23,34 @@ print-soc self update --auto apply   # opt in to install before desktop launch
 print-soc self update --auto off
 ```
 
-Checks happen on normal CLI desktop launches, at most once every 24 hours. This
-is not a background daemon: directly opening the desktop application does not
-run the CLI check. Printing, inspection, MCP, help and diagnostic commands do not
+The desktop checks GitHub Releases when opened and once a day while running.
+Select **Settings → Advanced → Check for updates** to check immediately.
+The desktop shows the newer stable version and a link to the release.
+CLI launches share their latest check with the desktop. Opt-in installation
+runs before a normal CLI launch on macOS or Linux. A running desktop stays open
+while you print. Printing, inspection, MCP, help and diagnostic commands do not
 check for updates. `PRINT_AT_SOC_NO_UPDATES=1` disables launch-time checks.
-Network failures defer the update without preventing a working desktop from
-launching. An interrupted file replacement is recovered locally before a normal
-launch, even offline. Explicit rollback turns automatic updates off to avoid
-immediately reapplying the version just rolled back.
+Network failure defers the check. Rollback switches automatic checks off.
 
-Updates manage the downloaded desktop application. Python/npm packages remain
-owned by their package manager; upgrading those packages and refreshing an
-installed CUPS service snapshot are separate operations:
+If the old desktop has no update checker, install this release once manually
+or upgrade a pip-managed installation with the desktop and MCP clients closed:
 
 ```sh
 python3 -m pip install --upgrade print-at-soc
-# Or, for the npm launcher:
-npm install -g print-at-soc@latest
-# After upgrading the Python CLI, refresh an installed system printer:
-print-soc virtual-printer install
+print-soc --install
 ```
+
+On macOS the launcher registers a real **Print@SoC.app** in `~/Applications`
+on installation or the next normal launch. Its files share storage with the
+managed desktop. Updates and rollback refresh that entry. An unrelated app
+or symbolic link is left untouched. Uninstall removes the registered entry
+only if it still has the installer's ownership marker. Spotlight indexing can
+take time. The wheel installs the CLI, so run the launcher once after pip.
+
+The installed CUPS service has its own version. When **Update system printer**
+appears in **Settings → Advanced**, finish pending jobs and open the guided
+installer. Confirm its queue, paper and duplex defaults and approve the system
+prompt. Alternatively, run `print-soc virtual-printer install`.
 
 The npm launcher uses the same Python maintenance engine, with inherited terminal
 input/output. Explicit installation or update prepares a private environment at

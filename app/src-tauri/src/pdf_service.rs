@@ -81,19 +81,23 @@ pub(crate) fn get_pdf_info_internal(file_path: &str) -> Result<PDFInfo, Box<dyn 
     })
 }
 
-fn inherited_page_value<'a>(doc: &'a Document, mut id: lopdf::ObjectId, key: &[u8]) -> Option<&'a lopdf::Object> {
+fn inherited_page_value<'a>(doc: &'a Document, id: lopdf::ObjectId, key: &[u8]) -> Option<&'a lopdf::Object> {
+    doc.dereference(inherited_page_entry(doc, id, key)?).ok().map(|(_, value)| value)
+}
+
+pub(crate) fn inherited_page_entry<'a>(doc: &'a Document, mut id: lopdf::ObjectId, key: &[u8]) -> Option<&'a lopdf::Object> {
     let mut visited = std::collections::HashSet::new();
     while visited.insert(id) {
         let dict = doc.get_dictionary(id).ok()?;
         if let Ok(value) = dict.get(key) {
-            return doc.dereference(value).ok().map(|(_, value)| value);
+            return Some(value);
         }
         id = dict.get(b"Parent").ok()?.as_reference().ok()?;
     }
     None
 }
 
-fn page_dimensions(doc: &Document, id: lopdf::ObjectId) -> Result<(f64, f64), Box<dyn std::error::Error>> {
+pub(crate) fn page_dimensions(doc: &Document, id: lopdf::ObjectId) -> Result<(f64, f64), Box<dyn std::error::Error>> {
     let bounds = inherited_page_value(doc, id, b"CropBox")
         .or_else(|| inherited_page_value(doc, id, b"MediaBox"))
         .ok_or("PDF page has no dimensions")?.as_array()?;

@@ -112,16 +112,43 @@ fn virtual_printer_registered() -> bool {
         .unwrap_or(false)
 }
 
-fn virtual_printer_configured() -> bool {
-    // The root-only forwarding configuration is deliberately unreadable by the
-    // desktop user. Only the installer writes this non-secret validation receipt.
-    Path::new(crate::native_wire::CONFIG).exists()
-        && std::fs::read_to_string("/etc/print-at-soc/status.json")
-            .ok()
-            .and_then(|text| serde_json::from_str::<Value>(&text).ok())
-            .map(|value| value.get("configured").and_then(Value::as_bool) == Some(true)
-                && value.get("account_source").and_then(Value::as_str) == Some("native-rust-v1"))
-            == Some(true)
+fn printer_receipt() -> Option<Value> {
+    // Read only the public receipt, never the credential or forwarding token.
+    if !Path::new(crate::native_wire::CONFIG).exists() { return None; }
+    let bytes = std::fs::read("/etc/print-at-soc/status.json").ok()?;
+    serde_json::from_slice::<Value>(&bytes).ok().filter(|v| {
+        v["configured"] == true && v["account_source"] == "native-rust-v1"
+    })
+}
+
+#[tauri::command]
+pub fn desktop_update_policy() -> ApiResponse<Value> {
+    let Some(home) = dirs::home_dir() else {
+        return ApiResponse::error("Home directory unavailable".into());
+    };
+    let root = home.join(".PrintAtSoC");
+    let settings = root.join("maintenance.json");
+    let preferences = if !settings.exists() {
+        json!({})
+    } else if !settings.is_symlink() {
+        std::fs::read(&settings).ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or(Value::Null)
+    } else { Value::Null };
+    let enabled = preferences.is_object()
+        && matches!(preferences["mode"].as_str().unwrap_or("notify"), "notify" | "apply")
+        && env::var("PRINT_AT_SOC_NO_UPDATES").as_deref() != Ok("1")
+        && !env::args().any(|arg| arg == "--no-check");
+    let binary = env::var_os("APPIMAGE").map(PathBuf::from).or_else(|| env::current_exe().ok());
+    let managed = binary.is_some_and(|file| file.starts_with(root.join("bin"))
+        || (cfg!(target_os="macos") && file.starts_with(home.join("Applications/Print@SoC.app"))
+            && root.join("receipt.json").is_file()));
+    let printer = printer_receipt();
+    ApiResponse::success(json!({
+        "enabled": enabled, "managed": managed, "platform": env::consts::OS, "arch": env::consts::ARCH,
+        "lastChecked": preferences["last_checked"].as_f64().unwrap_or_default(),
+        "latest": preferences["latest_version"].as_str(),
+        "printerVersion": printer.map(|receipt| receipt["version"].as_str().unwrap_or("").to_owned()),
+    }))
 }
 
 fn shell_argument(value: &str) -> String {
@@ -139,11 +166,15 @@ pub fn integration_add_virtual_printer(
         return ApiResponse::error("Enter your SSH account, host and port first".to_string());
     }
     let cli = match env::var_os("APPIMAGE").map(PathBuf::from).map(Ok).unwrap_or_else(env::current_exe) { Ok(path) => path, Err(error) => return ApiResponse::error(error.to_string()) };
-    let command = format!(
-        "{} --install-system-printer --username {} --host {} --port {} --printer {}",
+    // During a repair the installed service owns the queue and paper defaults.
+    let mut command = format!(
+        "{} --install-system-printer --username {} --host {} --port {}",
         shell_argument(&cli.to_string_lossy()), shell_argument(&username),
-        shell_argument(&host), port, shell_argument(&printer),
+        shell_argument(&host), port,
     );
+    if !crate::native_service::config_path().is_ok_and(|path| path.is_file()) {
+        command.push_str(&format!(" --printer {}", shell_argument(&printer)));
+    }
     let result = if cfg!(target_os = "macos") {
         // Pass the shell command as an AppleScript argument, never as source.
         Command::new("osascript")
@@ -214,7 +245,7 @@ pub fn integration_get_status() -> ApiResponse<IntegrationStatus> {
     let cli_path = find_cli();
     let backend_path = cups_backend_path();
     let registered = virtual_printer_supported && virtual_printer_registered();
-    let configured = virtual_printer_configured();
+    let configured = printer_receipt().is_some();
     let current_executable = env::current_exe()
         .map(|path| path.to_string_lossy().to_string())
         .unwrap_or_else(|_| "print-soc".to_string());

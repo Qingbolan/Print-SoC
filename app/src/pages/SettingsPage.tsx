@@ -1,4 +1,6 @@
-import { deleteSavedPassword, savedAccountConfig } from '@/lib/credentials'
+import { DesktopUpdates, printerHint } from '@/components/DesktopUpdates'
+import { checkDesktopUpdate, type UpdateStatus } from '@/lib/desktop-updates'
+import { deleteSavedPassword, sameIdentity, savedAccountConfig } from '@/lib/credentials'
 import { version as appVersion } from '../../package.json'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -106,23 +108,23 @@ export default function SettingsPage() {
   const { connect, disconnect, isConnecting } = useSSHConnection()
 
   const [selectedTab, setSelectedTab] = useState<SettingsSection>('account')
-  const [formData, setFormData] = useState<SSHConfig>(
-    sshConfig || (savedCredentials ? {
-      ...savedAccountConfig(savedCredentials),
-      auth_type: savedCredentials.passwordSaved
-        ? { type: 'StoredPassword' }
-        : { type: 'Password', password: '' },
-    } : {
-      host: 'stu.comp.nus.edu.sg',
-      port: 22,
-      username: '',
-      auth_type: { type: 'Password', password: '' },
-    })
-  )
+  const saved = savedCredentials ? savedAccountConfig(savedCredentials) : null
+  const [formData, setFormData] = useState(() => {
+    const { host, port, username } = sshConfig ?? saved ?? { host: 'stu.comp.nus.edu.sg', port: 22, username: '' }
+    return { host, port, username, password: '' }
+  })
+  const [rememberMe, setRememberMe] = useState(Boolean(savedCredentials?.rememberMe))
+  const identity = { host: formData.host.trim(), port: formData.port, username: formData.username.trim() }
+  const canReuse = rememberMe && saved && savedCredentials?.passwordSaved !== false && sameIdentity(identity, saved)
 
   const [showLogoutDialog, setShowLogoutDialog] = useState(false)
   const [showClearHistoryDialog, setShowClearHistoryDialog] = useState(false)
   const [integrationStatus, setIntegrationStatus] = useState<IntegrationStatus | null>(null)
+  const [updates, setUpdates] = useState<UpdateStatus>()
+  const refreshUpdates = useCallback(async (manual = false) => {
+    try { setUpdates(await checkDesktopUpdate(manual)) }
+    catch { if (manual) toast.error('Could not read update settings') }
+  }, [])
   const [integrationLoading, setIntegrationLoading] = useState(false)
   const [integrationChecked, setIntegrationChecked] = useState(false)
   const [integrationError, setIntegrationError] = useState<string | null>(null)
@@ -130,6 +132,7 @@ export default function SettingsPage() {
 
   const loadIntegrationStatus = useCallback(async (announce = false) => {
     setIntegrationLoading(true)
+    void refreshUpdates()
     setIntegrationError(null)
     const result = await safeInvoke('integration_get_status')
     setIntegrationLoading(false)
@@ -144,7 +147,7 @@ export default function SettingsPage() {
     const error = result.error || 'Unable to inspect system integrations'
     setIntegrationError(error)
     toast.error(error)
-  }, [])
+  }, [refreshUpdates])
 
   useEffect(() => {
     if (selectedTab === 'advanced' && !integrationChecked && !integrationLoading) {
@@ -185,18 +188,23 @@ export default function SettingsPage() {
     }
   }
 
-  const handleTestConnection = async () => {
-    if (!formData.username || (formData.auth_type.type === 'Password' && !formData.auth_type.password)) {
+  const handleConnect = async () => {
+    if (!identity.host || !identity.username || (!formData.password && !canReuse)) {
       toast.error('Please fill in all fields')
       return
     }
-
-    const result = await connect(formData)
-    if (result.success) {
-      toast.success('Connection successful!')
-    } else {
-      toast.error(result.error || 'Connection failed')
+    const config: SSHConfig = {
+      ...identity,
+      auth_type: formData.password ? { type: 'Password', password: formData.password } : { type: 'StoredPassword' },
     }
+    const result = await connect(config, rememberMe)
+    if (!result.success) {
+      toast.error(result.error)
+      return
+    }
+    setFormData({ ...identity, password: '' })
+    if (result.warning) toast.error(`Connected, but password storage failed: ${result.warning}`)
+    else toast.success(rememberMe ? 'Connected with saved password' : 'Connection successful!')
   }
 
   const handleDisconnect = async () => {
@@ -212,6 +220,7 @@ export default function SettingsPage() {
     try {
       if (savedCredentials) await deleteSavedPassword(savedCredentials)
       clearSavedCredentials()
+      setRememberMe(false)
       toast.success('Saved account and password removed')
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not remove saved password')
@@ -254,17 +263,12 @@ export default function SettingsPage() {
     toast.success(checked ? 'Auto-clear cache enabled' : 'Auto-clear cache disabled')
   }
 
-  const handleInputChange = (field: string, value: string | number) => {
-    if (field === 'username' || field === 'host') {
-      setFormData({ ...formData, [field]: value })
-    } else if (field === 'port') {
-      setFormData({ ...formData, port: Number(value) })
-    } else if (field === 'password') {
-      setFormData({
-        ...formData,
-        auth_type: { type: 'Password', password: value as string },
-      })
-    }
+  const handleInputChange = (field: keyof typeof formData, value: string) => {
+    setFormData(previous => ({
+      ...previous, [field]: field === 'port' ? Number(value) : value,
+      // A password typed for one server must never follow an identity edit.
+      ...(field === 'password' ? {} : { password: '' }),
+    }))
   }
 
   const virtualPrinterReady = Boolean(
@@ -283,8 +287,7 @@ export default function SettingsPage() {
     '--port',
     String(formData.port || 22),
     ...(integrationUsername ? ['--username', shellQuote(integrationUsername)] : []),
-    '--printer',
-    shellQuote(settings.defaultPrinter || 'psts-dx'),
+    ...(virtualPrinterReady ? [] : ['--printer', shellQuote(settings.defaultPrinter || 'psts-dx')]),
   ].join(' ')
   const [printerSetupOpening, setPrinterSetupOpening] = useState(false)
   const openPrinterSetup = async () => {
@@ -402,7 +405,7 @@ export default function SettingsPage() {
                   <SimpleCardContent className="space-y-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
-		                        <div className="font-medium">{savedCredentials.passwordSaved ? 'Password saved in system password store' : 'Account remembered (password not saved)'}</div>
+		                        <div className="font-medium">{savedCredentials.passwordSaved ? 'Password saved in system password store' : 'Saved account'}</div>
 		                        <div className="text-sm text-muted-foreground">
 		                          Server: {savedCredentials.serverType.toUpperCase()} • User: {savedCredentials.username}
 		                        </div>
@@ -644,23 +647,30 @@ export default function SettingsPage() {
                     <Input
                       id="password"
                       type="password"
-                      value={formData.auth_type.type === 'Password' ? formData.auth_type.password : ''}
+                      value={formData.password}
                       onChange={(e) => handleInputChange('password', e.target.value)}
-                      placeholder="Your NUS password"
+                      placeholder={canReuse ? 'Leave blank to use the system password store' : 'Your NUS password'}
                       disabled={isConnecting || connectionStatus.type === 'connected'}
                     />
-	                    <p className="text-xs text-muted-foreground">
-	                      Your password is used only for this SSH connection and is not stored by Print@SoC.
-	                    </p>
                   </div>
 
+                  <label className="flex items-center gap-2 text-sm text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      disabled={isConnecting || connectionStatus.type === 'connected'}
+                      onChange={event => setRememberMe(event.target.checked)}
+                    />
+                    Save and reuse password securely
+                  </label>
+
                   <Button
-                    onClick={handleTestConnection}
+                    onClick={handleConnect}
                     disabled={isConnecting || connectionStatus.type === 'connected'}
                     className="w-full"
                   >
                     <Wifi className="w-4 h-4 mr-2" />
-                    {isConnecting ? 'Connecting...' : connectionStatus.type === 'connected' ? 'Connected' : 'Test Connection'}
+                    {isConnecting ? 'Connecting...' : connectionStatus.type === 'connected' ? 'Connected' : 'Connect'}
                   </Button>
                 </SimpleCardContent>
               </SimpleCard>
@@ -709,6 +719,8 @@ export default function SettingsPage() {
                             <Badge variant="secondary">Inspecting</Badge>
                           ) : !integrationStatus.virtual_printer.supported ? (
                             <Badge variant="warning">Unsupported</Badge>
+                          ) : updates?.printerUpdate ? (
+                            <Badge variant="warning">Update available</Badge>
                           ) : virtualPrinterReady ? (
                             <Badge variant="success"><Check /> Ready</Badge>
                           ) : (
@@ -716,7 +728,7 @@ export default function SettingsPage() {
                           )}
                         </div>
                         <p className="text-sm text-muted-foreground">
-                          {integrationStatus?.virtual_printer.detail || 'Checking the CUPS queue, backend, and forwarding configuration.'}
+                          {updates?.printerUpdate ? printerHint : integrationStatus?.virtual_printer.detail || 'Checking the CUPS queue, backend, and forwarding configuration.'}
                         </p>
                         {integrationStatus && (
                           <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
@@ -757,7 +769,7 @@ export default function SettingsPage() {
                               onClick={() => void openPrinterSetup()}
                             >
                               <Printer />
-                              {printerSetupOpening ? 'Opening Terminal…' : virtualPrinterReady ? 'Repair system printer' : 'Add system printer'}
+                              {printerSetupOpening ? 'Opening Terminal…' : updates?.printerUpdate ? 'Update system printer' : virtualPrinterReady ? 'Repair system printer' : 'Add system printer'}
                             </Button>
                           )}
                           {integrationUsername && (
@@ -894,6 +906,7 @@ export default function SettingsPage() {
                     <span className="font-medium">Print@SoC</span>
                     <Badge variant="secondary">v{appVersion}</Badge>
                   </div>
+                  <DesktopUpdates status={updates} refresh={() => refreshUpdates(true)} />
                   <p className="text-sm text-muted-foreground">
                     Preview documents, choose a NUS School of Computing printer, and keep your print history in one place.
                   </p>

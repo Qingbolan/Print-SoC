@@ -46,7 +46,16 @@ impl PasswordStore {
             Err(_) => return Err("Cannot read the replacement account's password store".into()),
         };
         self.save(password)?;
-        if let Err(error) = commit() {
+        // Only publish the identity after the native store can return the
+        // exact value. Verification failures follow the same rollback path.
+        let verified = self.load().and_then(|saved| {
+            if saved == password {
+                commit()
+            } else {
+                Err("The system password store did not retain the new password".into())
+            }
+        });
+        if let Err(error) = verified {
             let rollback = match prior_value {
                 Some(value) => self.save(&value),
                 None => self.delete(),
@@ -70,8 +79,30 @@ impl PasswordStore {
     }
 }
 
+// A replacement spans secret storage and the identity file. Serialize the
+// entire transaction so a concurrent logout cannot delete the new secret
+// between its write and the account commit.
+static CREDENTIALS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn transaction() -> Result<std::sync::MutexGuard<'static, ()>, String> {
+    CREDENTIALS.lock().map_err(|_| "Credential storage unavailable".into())
+}
+
 pub fn load_password(config: &SSHConfig) -> Result<String, String> {
+    let _guard = transaction()?;
     PasswordStore(entry(config)?).load()
+}
+
+fn ensure_current_identity(
+    active: Option<&SSHConfig>,
+    expected: Option<&SSHConfig>,
+    replacement: &SSHConfig,
+) -> Result<(), String> {
+    let current = active.map(account_key).transpose()?;
+    if current == expected.map(account_key).transpose()? || current.as_deref() == Some(&account_key(replacement)?) {
+        return Ok(());
+    }
+    Err("The saved account changed. Reload your account and try again.".into())
 }
 
 #[tauri::command]
@@ -80,7 +111,10 @@ pub async fn credential_save(config: SSHConfig, previous_config: Option<SSHConfi
         let SSHAuthType::Password { ref password } = config.auth_type else {
             return Err("Enter a password before saving it".to_string());
         };
-        let previous = match previous_config {
+        let _guard = transaction()?;
+        let active = crate::account_service::saved_identity()?;
+        ensure_current_identity(active.as_ref(), previous_config.as_ref(), &config)?;
+        let previous = match active {
             Some(previous) if account_key(&previous)? != account_key(&config)? => Some(PasswordStore(entry(&previous)?)),
             _ => None,
         };
@@ -93,7 +127,11 @@ pub async fn credential_save(config: SSHConfig, previous_config: Option<SSHConfi
 #[tauri::command]
 pub async fn credential_delete(config: SSHConfig) -> ApiResponse<bool> {
     let result =
-        tauri::async_runtime::spawn_blocking(move || { PasswordStore(entry(&config)?).delete()?; crate::account_service::remove(&config) }).await;
+        tauri::async_runtime::spawn_blocking(move || {
+            let _guard = transaction()?;
+            PasswordStore(entry(&config)?).delete()?;
+            crate::account_service::remove(&config)
+        }).await;
     response(result)
 }
 
@@ -158,6 +196,41 @@ mod tests {
         new.save_replacing("replacement", Some(&old), || Ok(())).unwrap();
         assert!(old.load().is_err());
         assert_eq!(new.load().unwrap(), "replacement");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    #[ignore = "requires unlocked macOS login Keychain, uses a unique temporary test entry"]
+    fn keychain_round_trip_across_fresh_entries() {
+        let identity = config("fixture.invalid", &uuid::Uuid::new_v4().to_string(), 22);
+        let open = || PasswordStore(entry(&identity).unwrap());
+        let first = open();
+        assert!(matches!(first.0.get_password(), Err(Error::NoEntry)));
+        struct Cleanup(PasswordStore);
+        impl Drop for Cleanup {
+            fn drop(&mut self) {
+                self.0.delete().expect("remove temporary keychain fixture");
+            }
+        }
+        let cleanup = Cleanup(first);
+        for secret in ["test-only-first", "test-only-replacement"] {
+            open().save_replacing(secret, None, || Ok(())).unwrap();
+            assert!(open().load().is_ok_and(|value| value == secret));
+        }
+        drop(cleanup);
+        assert!(matches!(open().0.get_password(), Err(Error::NoEntry)));
+    }
+
+    #[test]
+    fn stale_replacement_cannot_undo_logout_or_a_different_account_switch() {
+        let old = config("stu.comp.nus.edu.sg", "alice", 22);
+        let other = config("stu.comp.nus.edu.sg", "bob", 22);
+        let new = config("stf.comp.nus.edu.sg", "alice", 22);
+        assert!(ensure_current_identity(None, Some(&old), &new).is_err());
+        assert!(ensure_current_identity(Some(&other), Some(&old), &new).is_err());
+        assert!(ensure_current_identity(Some(&old), Some(&old), &new).is_ok());
+        assert!(ensure_current_identity(None, None, &new).is_ok());
+        assert!(ensure_current_identity(Some(&new), None, &new).is_ok());
     }
 
     #[test]

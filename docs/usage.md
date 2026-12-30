@@ -2,6 +2,16 @@
 
 [Back to the overview](../README.md)
 
+## Desktop installation and updates
+
+Install the launcher with `python3 -m pip install --upgrade print-at-soc` and run
+`print-soc --install`. On macOS the installer registers **Print@SoC** in
+`~/Applications`. Open it from Finder or Spotlight. A previously downloaded
+standalone desktop without an update checker needs one manual upgrade.
+Use **Settings → Advanced → Check for updates** for a manual check.
+After the desktop upgrade, select **Update system printer** if prompted.
+Finish pending jobs first and confirm the existing queue in the setup wizard.
+
 ## Virtual Printer
 
 On macOS/Linux, open **Settings → Advanced → Add system printer**. The desktop
@@ -30,9 +40,11 @@ with their source, effective settings, original native options and PDF preview,
 including when the GUI was closed when the job arrived.
 
 Page selection, orientation, scaling and n-up already rendered into the CUPS PDF
-are not applied twice. Copies, paper, duplex and supported physical colour/collate
-options are forwarded explicitly. Forwarding an option does not establish that
-the SoC server honors it: its custom lpr is not assumed to implement CUPS options.
+are not applied twice. The service reads the remaining copy count and collation
+from the CUPS spool header when present. It repeats finished sheets locally and
+submits one PDF, so a queue can print multiple copies even if it ignores the
+remote copy option. The service forwards paper, duplex and supported colour
+settings. The SoC server may ignore some of these options.
 See the [live interface investigation](soc-print-interface-investigation-2026-11-17.md).
 Unsupported physical settings fail with an error. Submission acknowledgment is
 not proof of physical output.
@@ -70,12 +82,15 @@ MCP `connect_ssh {}` opens its own SSH session using the saved desktop account, 
 
 ## Remembering your login password
 
-On the desktop login screen, select **Remember account and save password securely**.
-After a successful SSH login, the password is stored in macOS Keychain, Windows
-Credential Manager, or the Linux Secret Service. On later launches, press Connect
-without re-entering it. Enter a new password to replace the saved one after a
-successful login. Browser storage contains only the account identity and a saved
-status flag; the backend reads saved passwords without returning them to the webview.
+On the login screen or in **Settings → Connection**, select **Save and reuse
+password securely** and press **Connect**. After successful SSH authentication,
+the app writes the password to macOS Keychain, Windows Credential Manager or
+Linux Secret Service and verifies it before saving the account. On later
+launches, leave the password blank and press **Connect**. Entering a new
+password replaces the saved one after successful authentication. The backend
+reads saved passwords without returning them to the webview. If the app reports
+a storage failure, the current connection can still be used. Unlock the system
+password store, disconnect and sign in again with the checkbox selected.
 
 Clearing the saved account or logging out deletes its saved password. Unchecking
 the option uses the typed password for this session without accessing the system
@@ -112,6 +127,10 @@ Page selection, n-up and booklet layout require `pdfjam` with TeX Live on the
 local desktop. Booklet mode arranges pages for folding, adds blank pages when
 needed, and starts with landscape/short-edge duplex settings. Review both sides
 before printing. A missing layout tool stops the job before upload.
+
+For multiple copies, the desktop repeats the finished layout in one temporary
+upload PDF. A duplex copy with an odd number of sides gets a blank back before
+the next copy starts. Each document still has one queue submission.
 
 Imported PDFs are kept as immutable local copies, including when the source is
 already a PDF. Moving or editing the original after import does not change the

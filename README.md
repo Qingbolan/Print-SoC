@@ -243,7 +243,7 @@ print-soc self uninstall
 
 The uninstall wizard previews owned components and offers data retention or cleanup. Updates verify downloads and retain a previous installation for recovery. macOS/Linux support opt-in installation on CLI launch; Windows uses its native installer and has different rollback limits.
 
-CLI launch-time checks are not a background updater. Opening the desktop directly does not invoke that check. Python/npm package upgrades and installed CUPS service refreshes are separate operations. Read the [maintenance guide](docs/maintenance.md) for automatic-update settings, recovery and purge options.
+Opening the desktop checks for a new stable release daily. Use **Settings → Advanced** to check now and refresh an older system printer. On macOS, `print-soc --install` registers **Print@SoC** in `~/Applications` for Finder and Spotlight. Older standalone desktops need one manual upgrade. Read the [maintenance guide](docs/maintenance.md) for automatic-update settings, recovery and purge options.
 
 ## Accounts and privacy
 

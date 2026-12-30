@@ -117,6 +117,11 @@ class UninstallService:
             for path in self.root.glob(".update-stage-*"):
                 self._check_path(path, root_child=True)
                 items.append(RemovalItem("Incomplete update download", path, "path"))
+        if self.system == 'Darwin':
+            from .mac_application import MacApplication
+            desktop = MacApplication(self.root)
+            if desktop.owned():
+                items.append(RemovalItem('Registered macOS application', desktop.app, 'mac-app'))
         items.extend(self._cups_inventory(purge))
         if self.system in {'Darwin', 'Linux'}:
             from .native_driver import service_path
@@ -216,7 +221,11 @@ class UninstallService:
             if purge:
                 self._clear_credentials()
             for item in items:
-                if item.kind == "path":
+                if item.kind == "mac-app":
+                    from .mac_application import MacApplication
+                    if MacApplication(self.root).owned():
+                        self._remove_path(item.path)
+                elif item.kind == "path":
                     self._remove_path(item.path)
             # Do not unlink the live maintenance lock: replacing its inode lets
             # another maintenance process acquire a different lock concurrently.

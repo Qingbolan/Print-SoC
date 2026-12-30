@@ -358,17 +358,12 @@ pub(crate) fn submit_job(job_id: String, ssh_config: SSHConfig) -> ApiResponse<S
 
     eprintln!("[Print] Processing job {} with file: {}", job_id, file_path);
 
-    // Reuse the reviewed artifact exactly. Advanced layouts created without an
-    // agent also publish to this same cache; native spool PDFs are already laid out.
-    let cached = crate::pdf_service::job_layout_path(&job_id).is_ok_and(|path|path.exists());
-    let processed_file_path = if native.is_none() && (cached || settings.pages_per_sheet > 1 || settings.booklet || !matches!(settings.page_range, PageRange::All)) {
-        match crate::pdf_service::retained_layout(&job, || {
-            PRINT_JOBS.lock().map(|jobs|jobs.get(&job_id).is_none_or(|job|job.status == PrintJobStatus::Cancelled)).unwrap_or(true)
-        }) {
-            Ok(path) => path,
-            Err(error) => { fail_job(&job_id,error.clone()); return ApiResponse::error(error); }
-        }
-    } else { file_path.clone() };
+    let upload = match crate::submission_pdf::SubmissionPdf::prepare(&job, || {
+        PRINT_JOBS.lock().map(|jobs|jobs.get(&job_id).is_none_or(|job|job.status == PrintJobStatus::Cancelled)).unwrap_or(true)
+    }) {
+        Ok(upload) => upload,
+        Err(error) => { fail_job(&job_id,error.clone()); return ApiResponse::error(error); }
+    };
 
     // Generate remote file path using job_id (UUID, always safe)
     let remote_path = format!("/tmp/{}.pdf", attempt.id);
@@ -376,8 +371,9 @@ pub(crate) fn submit_job(job_id: String, ssh_config: SSHConfig) -> ApiResponse<S
         return ApiResponse::error(error);
     }
     let upload_result = crate::ssh_service::upload_with_progress(
-        &attempt.account, &processed_file_path, &remote_path, &mut |sent, total| upload_progress(&job_id, sent, total),
+        &attempt.account, upload.path(), &remote_path, &mut |sent, total| upload_progress(&job_id, sent, total),
     );
+    drop(upload);
     if let Err(error) = upload_result {
         let message = error.to_string();
         fail_job(&job_id, message.clone());

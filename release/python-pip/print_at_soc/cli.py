@@ -513,27 +513,14 @@ def main():
         if not mcp_mode:
             print(f"Launching Print@SoC...")
 
+        app_args = [a for a in args if a not in WRAPPER_FLAGS]
+        if not mcp_mode and ("--no-check" in args or os.environ.get("PRINT_AT_SOC_NO_UPDATES") == "1"):
+            app_args.append("--no-check")
         if platform.system() == "Darwin" and binary_path.suffix == "" and not mcp_mode:
-            app_bundle = binary_path.parent.parent.parent
-
-            # Remove quarantine attribute to allow unsigned app to run
-            try:
-                # Remove quarantine from entire app bundle
-                subprocess.run(
-                    ["xattr", "-cr", str(app_bundle)],
-                    capture_output=True,
-                    check=False
-                )
-                # Also try the specific quarantine attribute
-                subprocess.run(
-                    ["xattr", "-dr", "com.apple.quarantine", str(app_bundle)],
-                    capture_output=True,
-                    check=False
-                )
-            except Exception:
-                pass
-
-            app_args = [a for a in args if a not in WRAPPER_FLAGS]
+            from .mac_application import MacApplication
+            from .config import INSTALL_DIR
+            desktop = MacApplication(INSTALL_DIR)
+            app_bundle = desktop.app if desktop.current() else desktop.source
 
             # Try to launch, with helpful error message on failure
             result = subprocess.run(["open", str(app_bundle), "--args"] + app_args, capture_output=True, text=True)
@@ -542,9 +529,6 @@ def main():
                 print(f"\nIf macOS blocks the app, try one of these solutions:", file=sys.stderr)
                 print(f"  1. Open System Preferences > Security & Privacy > General", file=sys.stderr)
                 print(f"     Click 'Open Anyway' for Print_at_SoC", file=sys.stderr)
-                print(f"  2. Or run in terminal:", file=sys.stderr)
-                print(f"     xattr -cr '{app_bundle}'", file=sys.stderr)
-                print(f"     open '{app_bundle}'", file=sys.stderr)
                 return 1
         else:
             env = os.environ.copy()
@@ -556,7 +540,6 @@ def main():
                     fuse_missing = False
                 if fuse_missing:
                     env["APPIMAGE_EXTRACT_AND_RUN"] = "1"
-            app_args = [a for a in args if a not in WRAPPER_FLAGS]
             subprocess.run([str(binary_path)] + app_args, check=True, env=env)
 
         return 0

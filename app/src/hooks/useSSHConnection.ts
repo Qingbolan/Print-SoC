@@ -1,84 +1,80 @@
-import { useState, useCallback } from 'react'
 import { usePrinterStore } from '@/store/printer-store'
 import { connectSSH, disconnectSSH } from '@/lib/printer-api'
+import { accountProfile, savePassword, savedAccountConfig } from '@/lib/credentials'
 import type { SSHConfig } from '@/types/printer'
 
-export function useSSHConnection() {
-  const { setConnectionStatus, setConnectedSession, clearConnectionSession } = usePrinterStore()
-  const [isConnecting, setIsConnecting] = useState(false)
+const superseded = { success: false, error: 'Connection request was superseded' } as const
 
-  const connect = useCallback(async (config: SSHConfig) => {
-    setIsConnecting(true)
-    const startTime = Date.now()
+// The status object belongs to one request across all mounted pages. Replacing
+// it on logout or a newer request invalidates both late responses and timers.
+async function connect(config: SSHConfig, remember?: boolean) {
+  const store = usePrinterStore.getState()
+  const started = Date.now()
+  let status = { type: 'connecting' as const, elapsedSeconds: 0 }
+  const current = () => usePrinterStore.getState().connectionStatus === status
+  store.clearConnectionSession()
+  store.setConnectionStatus(status)
+  const timer = setInterval(() => {
+    if (!current()) return
+    status = { type: 'connecting', elapsedSeconds: Math.floor((Date.now() - started) / 1000) }
+    store.setConnectionStatus(status)
+  }, 1000)
 
-    // Set connecting status
-    setConnectionStatus({
-      type: 'connecting',
-      elapsedSeconds: 0,
-    })
-
-    // Update elapsed time every second
-    const timerInterval = setInterval(() => {
-      const elapsed = Math.floor((Date.now() - startTime) / 1000)
-      setConnectionStatus({
-        type: 'connecting',
-        elapsedSeconds: elapsed,
-      })
-    }, 1000)
-
-    try {
-      // Backend handles retries internally
-      const result = await connectSSH(config)
-      clearInterval(timerInterval)
-
-      if (result.success) {
-        setConnectedSession(config)
-        setIsConnecting(false)
-        return { success: true, message: result.data || 'Connected successfully' }
+  try {
+    const result = await connectSSH(config)
+    if (!current()) return superseded
+    if (!result.success) throw new Error(result.error || 'Connection failed')
+    // Finish the opt-in save before exposing a connected session. Otherwise
+    // background refresh and navigation can race the keychain prompt.
+    let warning: string | undefined
+    // The native session owns the secret for reconnects. Further calls only
+    // need the account identity, even when the user opted out of storage.
+    let session: SSHConfig = config.auth_type?.type === 'Password'
+      ? { ...config, auth_type: { type: 'Password', password: '' } } : config
+    if (remember) {
+      try {
+        if (config.auth_type.type === 'Password') await savePassword(config, store.savedCredentials)
+        if (!current()) return superseded
+        const profile = accountProfile(config, true)
+        store.setSavedCredentials(profile)
+        session = savedAccountConfig(profile)
+      } catch (error) {
+        if (!current()) return superseded
+        warning = error instanceof Error ? error.message : String(error)
       }
-
-      // Connection failed
-      const errorMessage = result.error || 'Connection failed'
-      clearConnectionSession()
-      setConnectionStatus({
-        type: 'error',
-        message: errorMessage,
-        lastAttempt: new Date(),
-      })
-      setIsConnecting(false)
-      return { success: false, error: errorMessage }
-
-    } catch (error) {
-      clearInterval(timerInterval)
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error'
-      clearConnectionSession()
-      setConnectionStatus({
-        type: 'error',
-        message: errorMessage,
-        lastAttempt: new Date(),
-      })
-      setIsConnecting(false)
-      return { success: false, error: errorMessage }
+    } else if (remember === false && store.savedCredentials) {
+      store.setSavedCredentials({ ...store.savedCredentials, rememberMe: false })
     }
-  }, [setConnectionStatus, setConnectedSession, clearConnectionSession])
-
-  const disconnect = useCallback(async () => {
-    try {
-      const result = await disconnectSSH()
-      if (!result.success) {
-        return { success: false, error: result.error || 'Failed to disconnect' }
-      }
-      clearConnectionSession()
-      return { success: true }
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to disconnect'
-      return { success: false, error: errorMessage }
-    }
-  }, [clearConnectionSession])
-
-  return {
-    connect,
-    disconnect,
-    isConnecting,
+    store.setConnectedSession(session)
+    return { success: true, message: result.data || 'Connected successfully', warning } as const
+  } catch (error) {
+    if (!current()) return superseded
+    const message = error instanceof Error ? error.message : 'Connection failed'
+    store.setConnectionStatus({ type: 'error', message, lastAttempt: new Date() })
+    return { success: false, error: message } as const
+  } finally {
+    clearInterval(timer)
   }
+}
+
+async function disconnect() {
+  const store = usePrinterStore.getState()
+  store.clearConnectionSession()
+  const status = usePrinterStore.getState().connectionStatus
+  try {
+    const result = await disconnectSSH()
+    if (usePrinterStore.getState().connectionStatus !== status) return superseded
+    if (!result.success) throw new Error(result.error || 'Failed to disconnect')
+    return { success: true } as const
+  } catch (error) {
+    if (usePrinterStore.getState().connectionStatus !== status) return superseded
+    const message = error instanceof Error ? error.message : 'Failed to disconnect'
+    store.setConnectionStatus({ type: 'error', message, lastAttempt: new Date() })
+    return { success: false, error: message } as const
+  }
+}
+
+export function useSSHConnection() {
+  const isConnecting = usePrinterStore(state => state.connectionStatus.type === 'connecting')
+  return { connect, disconnect, isConnecting }
 }

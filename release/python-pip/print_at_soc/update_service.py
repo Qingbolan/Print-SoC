@@ -269,7 +269,14 @@ class UpdateService:
             raise RuntimeError('Unsupported desktop archive format: ' + artifact.name)
 
     def _validate_payload(self, payload: Path):
-        executable = payload / PLATFORM_BINARIES[self.platform_key]['executable_path']
+        if self.platform_key.startswith('darwin'):
+            from .mac_application import BUNDLE, executable as mac_executable
+            executable = mac_executable(payload / BUNDLE)
+            arch = self.platform_key.split('_', 1)[1]
+            if subprocess.run(['/usr/bin/lipo', str(executable), '-verify_arch', arch], capture_output=True).returncode:
+                raise RuntimeError('Incompatible Mac architecture. Expected ' + arch)
+        else:
+            executable = payload / PLATFORM_BINARIES[self.platform_key]['executable_path']
         if any((payload / Path(*executable.relative_to(payload).parts[:index])).is_symlink() for index in range(1, len(executable.relative_to(payload).parts) + 1)) or not executable.is_file() or executable.stat().st_size < 4:
             raise RuntimeError('Release does not contain the expected usable desktop executable')
         with executable.open('rb') as stream:
@@ -293,14 +300,20 @@ class UpdateService:
             expected_name = Path(PLATFORM_BINARIES[self.platform_key]['executable_path']).name
             # Linux comm is usually only the executable name; macOS exposes the
             # full executable path. Treat an ambiguous name conservatively.
-            running = any(line.strip().startswith(root) or Path(line.strip()).name == expected_name
+            running = any(line.strip().startswith(root) or Path(line.strip()).name.casefold() == expected_name.casefold()
                           for line in output.stdout.splitlines())
         if running:
             raise RuntimeError('Print@SoC is running. Close the desktop app and any MCP clients before updating or rolling back.')
 
+    def _register_desktop(self):
+        if self.platform_key.startswith('darwin') and self.binary.is_dir():
+            from .mac_application import MacApplication
+            return MacApplication(self.root).register()
+
     def recover(self):
         with MaintenanceLock(self.root):
             self._recover_locked()
+            self._register_desktop()
 
     def _read_journal(self):
         data = json.loads(self.journal.read_text())
@@ -366,6 +379,7 @@ class UpdateService:
                 _remove(self.backup)
         _remove(self.root / data['stage'])
         self.journal.unlink(missing_ok=True)
+        self._register_desktop()
 
     def _commit(self, stage, release, progress=None, windows=False, target_metadata=None):
         if self.backup.exists():

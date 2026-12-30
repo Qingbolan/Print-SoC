@@ -184,8 +184,19 @@ jobs:
           test "$BUNDLE_VERSION" = "${EXPECTED_VERSION#v}"
           BUNDLE_EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_BUNDLE/Contents/Info.plist")
           test -x "$APP_BUNDLE/Contents/MacOS/$BUNDLE_EXECUTABLE"
+          test "$APP_BUNDLE" = "./Print_at_SoC.app"
+          case "${{ matrix.target }}" in
+            aarch64-apple-darwin) ARCH=arm64 ;;
+            x86_64-apple-darwin) ARCH=x86_64 ;;
+            *) exit 1 ;;
+          esac
+          lipo "$APP_BUNDLE/Contents/MacOS/$BUNDLE_EXECUTABLE" -verify_arch "$ARCH"
+          if ! codesign --verify --deep --strict "$APP_BUNDLE" 2>/dev/null; then
+            codesign --force --sign - "$APP_BUNDLE"
+          fi
+          codesign --verify --deep --strict "$APP_BUNDLE"
           echo "Found app bundle: $APP_BUNDLE ($BUNDLE_VERSION)"
-          tar -czf "${{ matrix.asset_name }}" "$APP_BUNDLE"
+          COPYFILE_DISABLE=1 tar -czf "${{ matrix.asset_name }}" "$APP_BUNDLE"
           mv "${{ matrix.asset_name }}" "${{ github.workspace }}/"
           echo "Packaged: ${{ matrix.asset_name }}"
 
@@ -328,8 +339,13 @@ jobs:
 
             Desktop printing with document preview, duplex and booklet layouts, shared job history,
             and guided system-printer setup on macOS/Linux. Office conversion requires LibreOffice.
-            The desktop icon preserves the installed macOS appearance and uses the same white
-            rounded tile on Windows/Linux.
+            Multiple copies now travel in one print-ready PDF. Password saving is verified
+            after login. The desktop checks for newer stable releases daily.
+
+            Older standalone installations need one manual upgrade. After installation,
+            macOS users can search for Print@SoC in Spotlight. If you use the system
+            printer, finish pending jobs and select Settings → Advanced → Update system
+            printer to refresh the installed print service.
 
             Current CLI releases are published to PyPI; npm publication has ended.
             Install with `python -m pip install --upgrade print-at-soc`, then `print-soc --install`.

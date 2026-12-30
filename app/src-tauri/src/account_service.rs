@@ -29,13 +29,26 @@ fn remove_legacy_cli_identity(path: &std::path::Path) -> Result<(), String> {
     }
     Ok(())
 }
+pub(crate) fn saved_identity() -> Result<Option<SSHConfig>, String> {
+    let bytes = match std::fs::read(path()?) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error.to_string()),
+    };
+    let mut config: Option<SSHConfig> = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+    if let Some(identity) = config.as_mut() {
+        identity.auth_type = SSHAuthType::StoredPassword;
+    }
+    Ok(config)
+}
+
 pub fn remove(config: &SSHConfig) -> Result<(), String> {
-    let path = path()?;
-    if path.exists() {
-        let current: Option<SSHConfig> = serde_json::from_slice(&std::fs::read(&path).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-        if current.is_some_and(|current| current.host == config.host && current.port == config.port && current.username == config.username) {
-            write_identity(&path, None)?;
-        }
+    if saved_identity()?.is_some_and(|current| {
+        current.host.eq_ignore_ascii_case(&config.host)
+            && current.port == config.port
+            && current.username == config.username
+    }) {
+        write_identity(&path()?, None)?;
     }
     Ok(())
 }
@@ -49,9 +62,7 @@ pub fn account_current(legacy_frontend: Option<SSHConfig>) -> ApiResponse<Option
             if let Some(config) = legacy_frontend { save(&config)?; } else { return Ok(None); }
         }
         remove_legacy_cli_identity(&path.with_file_name("virtual-printer.json"))?;
-        let mut config: Option<SSHConfig> = serde_json::from_slice(&std::fs::read(path).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-        if let Some(config) = config.as_mut() { config.auth_type = SSHAuthType::StoredPassword; }
-        Ok(config)
+        saved_identity()
     })();
     match result { Ok(value) => ApiResponse::success(value), Err(error) => ApiResponse::error(error) }
 }

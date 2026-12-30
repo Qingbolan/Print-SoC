@@ -11,6 +11,20 @@ export function savedAccountConfig(account: SavedCredentials): SSHConfig {
   }
 }
 
+type Identity = Pick<SSHConfig, 'host' | 'port' | 'username'>
+
+export function sameIdentity(a: Identity | null, b: Identity | null) {
+  return a?.host.toLowerCase() === b?.host.toLowerCase() && a?.port === b?.port && a?.username === b?.username
+}
+
+export function accountProfile(config: SSHConfig, passwordSaved?: boolean): SavedCredentials {
+  return {
+    serverType: config.host.toLowerCase().startsWith('stf.') ? 'stf' : 'stu',
+    host: config.host, port: config.port, username: config.username,
+    rememberMe: true, passwordSaved,
+  }
+}
+
 export async function deleteSavedPassword(account: SavedCredentials): Promise<void> {
   const result = await safeInvoke<boolean>('credential_delete', { config: savedAccountConfig(account) })
   if (!result.success) throw new Error(result.error || 'Could not delete saved password')
@@ -18,7 +32,7 @@ export async function deleteSavedPassword(account: SavedCredentials): Promise<vo
 
 export async function savePassword(config: SSHConfig, previous?: SavedCredentials | null): Promise<void> {
   const result = await safeInvoke<boolean>('credential_save', { config, previousConfig: previous ? savedAccountConfig(previous) : null })
-  if (!result.success) throw new Error(result.error || 'Could not save password')
+  if (!result.success || result.data !== true) throw new Error(result.error || 'Could not save password')
 }
 
 export async function restoreSharedAccount() {
@@ -29,15 +43,17 @@ export async function restoreSharedAccount() {
   const result = await safeInvoke<SSHConfig | null>('account_current', { legacyFrontend: legacy ? savedAccountConfig(legacy) : null })
   if (!result.success) throw new Error(result.error || 'Cannot load shared account')
   const config = result.data
-  const sameIdentity = (a: SSHConfig | null, b: SSHConfig | null) => a?.host.toLowerCase() === b?.host.toLowerCase() && a?.port === b?.port && a?.username === b?.username
   const previous = state.savedCredentials ? savedAccountConfig(state.savedCredentials) : null
   const current = usePrinterStore.getState()
+  // A focus refresh can race a keychain prompt, account switch or logout.
+  if (current.savedCredentials !== state.savedCredentials) return
   if (state.accountMigrated && !sameIdentity(previous, config ?? null) && current.sshConfig && sameIdentity(current.sshConfig, previous)) {
     current.clearConnectionSession()
     await safeInvoke('ssh_disconnect')
   }
-  usePrinterStore.getState().setSharedAccount(config ? {
-    serverType: config.host.startsWith('stf.') ? 'stf' : 'stu', host: config.host, port: config.port,
-    username: config.username, rememberMe: true, passwordSaved: true,
-  } : null)
+  if (usePrinterStore.getState().savedCredentials !== state.savedCredentials) return
+  // Identity alone does not establish whether the credential is readable.
+  // Defer the keychain prompt until the user chooses Connect.
+  const verified = sameIdentity(previous, config ?? null) ? state.savedCredentials?.passwordSaved : undefined
+  current.setSharedAccount(config ? accountProfile(config, verified) : null)
 }
