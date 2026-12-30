@@ -10,13 +10,13 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'key-face bg-action text-action-ink hover:bg-action-hover active:opacity-85',
+          'bg-action text-action-ink hover:bg-action-hover active:opacity-85',
         destructive:
           'bg-destructive text-destructive-foreground hover:bg-[var(--destructive-hover)]',
         outline:
-          'key-face bg-card/80 hover:bg-accent hover:text-accent-foreground',
+          'border border-hairline bg-transparent hover:bg-accent hover:text-accent-foreground',
         secondary:
-          'key-face bg-secondary text-secondary-foreground hover:bg-[var(--secondary-hover)]',
+          'bg-secondary text-secondary-foreground hover:bg-[var(--secondary-hover)]',
         ghost:
           'hover:bg-accent/80 hover:text-accent-foreground',
         link:

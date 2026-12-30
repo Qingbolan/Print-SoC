@@ -28,15 +28,22 @@ export function PageScaffold({
   contentWidth = 'full',
 }: PageScaffoldProps) {
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="workspace-toolbar shrink-0 border-b border-hairline p-3 sm:px-4">
-        {header}
-        {metrics && <div className="mt-3">{metrics}</div>}
-        {navigation && <div className="mt-3">{navigation}</div>}
+    <div className={cn(
+      'flex h-full min-h-0 flex-col',
+      (metrics || navigation) && '[@media(max-height:36rem)]:block [@media(max-height:36rem)]:overflow-y-auto',
+    )}>
+      <header className="workspace-toolbar shrink-0">
+        <div className="workspace-inset py-3">{header}</div>
+        {(metrics || navigation) && (
+          <div className="workspace-inset flex flex-wrap items-center justify-between gap-3 border-t border-hairline py-3">
+            {metrics}
+            {navigation}
+          </div>
+        )}
       </header>
       <div
         className={cn(
-          'min-h-0 flex-1 overflow-y-auto p-3 sm:p-4',
+          'min-h-0 flex-1 overflow-y-auto p-[var(--workspace-gutter)]',
           contentClassName,
         )}
       >

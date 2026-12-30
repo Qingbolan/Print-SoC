@@ -1,54 +1,47 @@
 @layer components {
-  /* The outer frame shows the desktop through its tint. The inner panel
-     only needs a lit edge and a contact shadow on the already blurred base. */
-  .workspace-frame,
-  .overlay-panel {
-    --edge: inset 0 1px var(--rim-light), inset 1px 0 var(--surface-shine),
-      inset 0 -1px var(--surface-shine), 0 0 0 1px var(--rim-shadow);
-    background-image: radial-gradient(ellipse at 12% 0%, var(--surface-shine), transparent 58%);
+  /* The workspace has one outer edge. Inside it, dividers run the full
+     width while headers, rows and actions share an inset. */
+  .workspace-frame, .overlay-panel {
+    --edge: inset 0 1px var(--rim-light), 0 0 0 1px var(--rim-shadow);
     border-radius: var(--radius-xl);
   }
 
   .workspace-frame {
-    background-color: var(--surface-tint);
-    box-shadow: var(--edge), 0 3px 12px var(--lift);
+    background: var(--workspace);
+    box-shadow: var(--edge), 0 2px 8px rgb(0 0 0 / 5%);
   }
+
+  .workspace-toolbar { border-bottom: 1px solid var(--hairline); }
+  .workspace-inset, .list-heading, .list-row {
+    padding-inline: var(--workspace-gutter);
+  }
+
+  .list-heading {
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--hairline);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    font-weight: 500;
+  }
+
+  .list-row { padding-block: 0.875rem; }
+  .list-row + .list-row { border-top: 1px solid var(--hairline); }
 
   .panel {
-    background: linear-gradient(165deg, var(--surface-shine), transparent 40%), var(--panel-tint);
+    background-color: var(--card);
     border-radius: var(--radius-lg);
-    box-shadow: inset 0 1px var(--rim-light), 0 0 0 1px var(--hairline),
-      0 1px 2px var(--lift), 0 7px 18px -11px var(--lift);
+    box-shadow: 0 0 0 1px var(--hairline);
   }
 
-  .panel-bar, .panel-actions, .workspace-toolbar {
-    background: linear-gradient(var(--surface-shine), transparent), var(--panel-tint);
-    box-shadow: inset 0 1px var(--rim-light);
-  }
-
-  .workspace-toolbar { box-shadow: none; }
-
-  .key-face {
-    background-image: linear-gradient(to bottom, rgb(255 255 255 / 7%), rgb(0 0 0 / 5%));
-    box-shadow: inset 0 1px var(--key-light), inset 0 -1px rgb(0 0 0 / 9%),
-      0 0 0 1px var(--key-edge), 0 1px 2px var(--lift), 0 4px 8px -4px var(--lift);
-  }
-  .key-face:active:not(:disabled) {
-    background-image: linear-gradient(rgb(0 0 0 / 8%), transparent);
-    box-shadow: inset 0 1px 2px var(--key-edge), 0 1px var(--rim-light);
-  }
-
-  .sheet-well {
-    background: color-mix(in srgb, var(--background) 72%, transparent);
-    box-shadow: inset 0 1px 5px var(--lift);
-  }
+  .sheet-well { background: var(--background); }
 
   .panel-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--toolbar-padding);
-    padding: var(--toolbar-padding);
+    padding: var(--toolbar-padding) var(--workspace-gutter);
+    background-color: var(--workspace);
     border-bottom: 1px solid var(--hairline);
   }
 
@@ -71,8 +64,7 @@
     padding-inline: 0.75rem 2rem;
     border: 1px solid var(--hairline);
     border-radius: var(--radius-md);
-    background-color: var(--surface-tint);
-    box-shadow: inset 0 1px 2px var(--lift), 0 1px var(--surface-shine);
+    background-color: var(--card);
     font-size: var(--text-sm);
     font-weight: 500;
   }
@@ -85,7 +77,7 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--toolbar-padding);
-    padding: var(--toolbar-padding);
+    padding: var(--toolbar-padding) var(--workspace-gutter);
     border-top: 1px solid var(--hairline);
   }
 
@@ -103,7 +95,7 @@
   /* Filter the content below the portal. WebKit may skip backdrop sampling
      across composited layers, leaving queue labels visible through a dialog. */
   body:has(> .overlay-scrim) .app-shell {
-    filter: blur(3px);
+    filter: blur(2px);
   }
 
   .overlay-panel {
@@ -126,6 +118,7 @@
   }
 
   .dialog-layout > .panel-actions {
+    padding: var(--toolbar-padding);
     margin: 0 calc(-1 * var(--panel-padding)) calc(-1 * var(--panel-padding));
     flex-wrap: wrap;
   }
@@ -184,8 +177,6 @@
   @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
     .app-shell, .overlay-panel {
       --chrome-tint: var(--sidebar);
-      --surface-tint: var(--workspace);
-      --panel-tint: var(--card);
       --overlay-tint: var(--elevated);
     }
     body:has(> .overlay-scrim) .app-shell { filter: none; }

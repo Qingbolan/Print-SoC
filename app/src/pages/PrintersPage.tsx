@@ -195,7 +195,7 @@ export default function PrintQueuePage() {
         />
       }
       metrics={
-        <div className="flex flex-col gap-2 panel p-2 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex w-full flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-6">
             <div>
               <div className="text-lg font-semibold tabular-nums text-foreground">{filteredPrinters.filter((p) => p.status === 'Online').length}</div>
@@ -212,7 +212,7 @@ export default function PrintQueuePage() {
       }
       navigation={viewMode === 'list' ? (
         <>
-          <div className="sm:hidden">
+          <div className="w-full sm:hidden">
             <Select value={selectedGroup || 'info'} onValueChange={setSelectedGroup}>
               <SelectTrigger className="w-full" aria-label="Printer location">
                 <SelectValue placeholder="Select printer location" />
@@ -243,6 +243,7 @@ export default function PrintQueuePage() {
           />
         </>
       ) : undefined}
+      contentClassName={viewMode === 'list' ? 'p-0' : undefined}
       contentWidth="wide"
     >
       {viewMode === 'map' ? (
@@ -255,17 +256,17 @@ export default function PrintQueuePage() {
           />
         </div>
       ) : (
-        <div className="overflow-hidden panel">
-            <div className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,.7fr)_auto] items-center gap-4 bg-muted/70 px-5 py-2.5 text-xs font-semibold uppercase text-muted-foreground md:grid">
+        <div className="overflow-hidden">
+            <div className="list-heading hidden grid-cols-[var(--printer-columns)] items-center gap-4 md:grid">
               <span>Printer / queue</span>
               <span>Location</span>
               <span>Capabilities</span>
-              <span>Queue</span>
+              <span className="text-center">Queue</span>
               <span className="sr-only">Open</span>
             </div>
-            <div className="divide-y divide-border/60">
+            <div className="min-w-0">
               {displayPrinters.map((printer) => {
-                const queueCount = printer.queue_count || 0
+                const queueCount = printer.status === 'Unknown' ? undefined : printer.queue_count
                 const distance = calculateDistance(userLocation, printer)
                 const queueTone =
                   printer.status === 'Online' && queueCount === 0
@@ -278,7 +279,7 @@ export default function PrintQueuePage() {
                   <button
                     key={printer.id}
                     type="button"
-                    className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 px-4 py-4 text-left transition-colors hover:bg-accent/55 md:grid-cols-[minmax(0,2fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,.7fr)_auto] md:px-5"
+                    className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 list-row text-left transition-colors hover:bg-accent/55 md:grid-cols-[var(--printer-columns)]"
                     onClick={() => handlePrinterClick(printer)}
                   >
                     <div className="flex min-w-0 items-start gap-3">
@@ -321,9 +322,15 @@ export default function PrintQueuePage() {
                       <span className="text-xs text-muted-foreground">{printer.supports_duplex ? 'Duplex' : 'Simplex'}</span>
                     </div>
 
-                    <div className={cn('justify-self-end rounded-md px-2.5 py-1.5 text-center', queueTone)}>
-                      <div className="text-base font-semibold leading-none tabular-nums">{queueCount}</div>
-                      <div className="mt-1 text-xs font-semibold uppercase leading-none opacity-75">waiting</div>
+                    <div className="justify-self-end text-center md:justify-self-stretch">
+                      {queueCount == null ? (
+                        <span className="text-muted-foreground">—</span>
+                      ) : (
+                        <span className={cn('inline-block rounded-md px-2.5 py-1.5', queueTone)}>
+                          <span className="block text-base font-semibold leading-none tabular-nums">{queueCount}</span>
+                          <span className="mt-1 block text-xs font-semibold uppercase leading-none opacity-75">waiting</span>
+                        </span>
+                      )}
                     </div>
                     <ChevronRight className="hidden size-4 text-muted-foreground md:block" />
                   </button>

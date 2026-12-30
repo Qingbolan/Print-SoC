@@ -624,12 +624,13 @@ export default function ModernPreviewPage() {
           }
         />
       }
-      contentClassName={selectedFile ? 'overflow-hidden' : 'overflow-y-auto'}
+      contentClassName={selectedFile ? 'overflow-hidden p-0' : 'overflow-y-auto'}
       contentInnerClassName={selectedFile ? 'h-full' : undefined}
       contentWidth={selectedFile ? 'full' : 'wide'}
     >
     <div className={cn(
-      'flex min-h-0 flex-col overflow-hidden panel',
+      'flex min-h-0 flex-col overflow-hidden',
+      !selectedFile && 'panel',
       selectedFile && 'h-full',
     )}>
       {/* File queue - horizontal at top (only show if multiple files) */}
@@ -681,7 +682,7 @@ export default function ModernPreviewPage() {
         {/* Left sidebar - Sheet Thumbnails */}
         {selectedFile && (
         <div className="hidden min-h-0 flex-col border-r border-hairline xl:col-span-1 xl:flex">
-          <div className="px-4 py-3">
+          <div className="workspace-inset py-3">
             <h3 className="text-sm font-semibold text-foreground">
               Sheets
             </h3>
@@ -691,7 +692,7 @@ export default function ModernPreviewPage() {
           </div>
 
           {selectedFile && selectedFile.pdfInfo && (
-            <div className="flex-1 overflow-y-auto p-3">
+            <div className="flex-1 overflow-y-auto workspace-inset py-1">
               <div className="space-y-3">
                 {Array.from({ length: effectiveSheetCount }, (_, idx) => {
                   const sheetNum = idx + 1
@@ -751,7 +752,7 @@ export default function ModernPreviewPage() {
               <div className="panel-bar sheet-controls">
                 <div className="flex w-full flex-wrap items-center justify-between gap-2 max-lg:justify-center">
                   {/* Sheet navigation */}
-                  <div className="flex items-center gap-1 rounded-lg bg-muted/60 p-1">
+                  <div className="flex items-center gap-1">
                     <Button
                       onClick={() => setCurrentSheet(s => Math.max(1, s - 1))}
                       disabled={currentSheet <= 1}
@@ -777,7 +778,7 @@ export default function ModernPreviewPage() {
 
                   {/* Duplex flip control */}
                   {settings.duplex !== 'Simplex' && (
-                    <div className="flex items-center gap-1 rounded-lg bg-muted/60 p-1">
+                    <div className="flex items-center gap-1">
                       <Button
                         onClick={() => setViewingBack(v => !v)}
                         variant={viewingBack ? 'secondary' : 'ghost'}
@@ -791,7 +792,7 @@ export default function ModernPreviewPage() {
                   )}
 
                   {/* Zoom controls */}
-                  <div className="flex items-center gap-1 rounded-lg bg-muted/60 p-1">
+                  <div className="flex items-center gap-1">
                     <Button
                       onClick={handleZoomOut}
                       disabled={zoomLevel <= 0.5}
@@ -881,7 +882,7 @@ export default function ModernPreviewPage() {
                   </div>
                 ) : selectedFile.pdfUrl && currentPhysicalSheet ? (
                   <div
-                    className="m-auto shadow-2xl bg-white ring-1 ring-black/10 relative flex-shrink-0"
+                    className="m-auto shadow-md bg-white ring-1 ring-black/10 relative flex-shrink-0"
                     style={{
                       width: `${previewPaperWidth * zoomLevel}px`,
                       aspectRatio: `${paperDimensions.width} / ${paperDimensions.height}`,
@@ -950,9 +951,9 @@ export default function ModernPreviewPage() {
         {/* Right sidebar - Print Settings */}
         {selectedFile && (
         <aside className="print-options min-h-0 overflow-y-auto border-l border-hairline max-lg:overflow-visible lg:col-span-1 xl:col-span-2">
-          <div className="space-y-4 p-4">
+          <div className="divide-y divide-hairline">
             {/* Print options */}
-            <div className="space-y-1">
+            <div className="workspace-inset space-y-1 py-3">
               <h3 className="text-sm font-semibold text-foreground mb-2">Print Options</h3>
 
               {/* Copies */}
@@ -1047,11 +1048,11 @@ export default function ModernPreviewPage() {
             </div>
 
             {/* Printer selection */}
-            <div className="space-y-3">
+            <div className="workspace-inset space-y-3 py-4">
               <h3 className="text-sm font-semibold text-foreground">Printer</h3>
 
               {recommendedPrinter && (
-                <div className="rounded-lg bg-primary/7 p-3">
+                <div className="space-y-0.5">
                   <div className="text-xs text-primary font-medium mb-1">Recommended</div>
                   <div className="text-sm font-semibold text-foreground">{recommendedPrinter.name}</div>
                   <div className="text-xs text-muted-foreground">

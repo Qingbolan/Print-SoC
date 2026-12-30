@@ -187,13 +187,13 @@ export default function JobsPage() {
         />
       }
       metrics={
-        <div className="grid grid-cols-3 overflow-hidden panel">
+        <div className="grid w-full grid-cols-3 gap-2 sm:w-auto sm:gap-8">
           {[
             { label: 'Active', value: activeJobs.length, icon: Clock },
             { label: 'Left queue', value: completedJobs.filter(j => j.status === 'Completed').length, icon: CheckCircle2 },
             { label: 'Failed', value: completedJobs.filter(j => j.status === 'Failed').length, icon: XCircle },
-          ].map(({ label, value, icon: Icon }, index) => (
-            <div key={label} className={`flex min-w-0 items-center gap-3 px-4 py-3 ${index > 0 ? 'border-l border-border/60' : ''}`}>
+          ].map(({ label, value, icon: Icon }) => (
+            <div key={label} className="flex min-w-0 items-center gap-2">
               <Icon className="hidden size-4 shrink-0 text-primary sm:block" />
               <div className="min-w-0">
                 <div className="text-lg font-semibold leading-5 tabular-nums text-foreground">{value}</div>
@@ -215,10 +215,11 @@ export default function JobsPage() {
           ]}
         />
       }
+      contentClassName="p-0"
       contentWidth="wide"
     >
         {displayJobs.length === 0 ? (
-          <div className="flex items-center justify-center panel px-6 py-16 text-center text-muted-foreground">
+          <div className="flex items-center justify-center px-6 py-16 text-center text-muted-foreground">
             <div>
             <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
             <p className="text-sm font-medium text-foreground">
@@ -230,17 +231,17 @@ export default function JobsPage() {
             </div>
           </div>
         ) : (
-          <div className="overflow-hidden panel">
-            <div className="hidden grid-cols-[var(--job-columns)] items-center gap-4 bg-muted/70 px-4 py-2 text-xs font-medium text-muted-foreground md:grid">
+          <div className="overflow-hidden">
+            <div className="list-heading hidden grid-cols-[var(--job-columns)] items-center gap-4 md:grid">
               <span>Document</span>
               <span>Status</span>
               <span>Options</span>
               <span>Submitted</span>
               <span className="text-right">Actions</span>
             </div>
-            <div className="divide-y divide-hairline">
+            <div className="min-w-0">
             {displayJobs.map((job) => (
-              <div key={job.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 px-4 py-3 md:grid-cols-[var(--job-columns)] md:px-4">
+              <div key={job.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 list-row md:grid-cols-[var(--job-columns)]">
                 <div className="flex min-w-0 items-start gap-3">
                   <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
                     <FileText className="size-4" />
@@ -272,7 +273,7 @@ export default function JobsPage() {
                 </div>
                 <div className="col-span-2 flex items-center justify-end gap-2 md:col-span-1 md:gap-1">
                     <Button
-                      variant="outline"
+                      variant="ghost"
                       size="icon"
                       onClick={() => handleViewJob(job)}
                       title="View job"

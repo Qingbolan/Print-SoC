@@ -263,12 +263,12 @@ export default function ModernHomePageV2() {
               </div>
             </div>
           ) : (
-            <div className="flex-1 divide-y divide-border/60 overflow-y-auto">
+            <div className="flex-1 divide-y divide-hairline overflow-y-auto">
               {recentJobs.map((job: PrintJob) => (
                 <button
                   key={job.id}
                   onClick={() => job.file_path ? handleFileSelect(job.file_path) : navigate('/jobs')}
-                  className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-accent/60"
+                  className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/60"
                 >
                   <span className="flex min-w-0 items-center gap-3">
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
@@ -296,7 +296,7 @@ export default function ModernHomePageV2() {
             <h2 className="text-base font-semibold text-foreground">Continue drafts</h2>
             <span className="ml-auto text-xs tabular-nums text-muted-foreground">{draftJobs.length}</span>
           </div>
-          <div className="divide-y divide-border/60">
+          <div className="divide-y divide-hairline">
             {draftJobs.slice(0, 3).map((draft: DraftPrintJob) => (
               <div
                 key={draft.id}

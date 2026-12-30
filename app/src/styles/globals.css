@@ -50,7 +50,7 @@ html:not([data-native-material='acrylic']) .app-shell::after {
 
 .app-shell:not([data-auth-route])::after {
   inset: -80px;
-  filter: blur(48px) saturate(1.35);
+  filter: blur(48px) saturate(0.8);
 }
 
 .app-shell[data-auth-route]::before {
@@ -151,22 +151,18 @@ html[data-native-material='acrylic'] .app-shell[data-auth-route] > main {
   --background: #eff0f5;
   --workspace: #f8f9fc;
   --hairline: rgb(36 44 72 / 9%);
-  --chrome-tint: rgb(225 231 246 / 70%);
+  --chrome-tint: rgb(231 235 245 / 85%);
   --rim-light: rgb(255 255 255 / 95%);
   --rim-shadow: rgb(39 48 79 / 14%);
-  --lift: rgb(39 48 79 / 12%);
-  --surface-tint: rgb(248 249 255 / 76%);
-  --surface-shine: rgb(255 255 255 / 46%);
-  --panel-tint: rgb(255 255 255 / 70%);
-  --overlay-tint: rgb(250 251 255 / 79%);
-  --key-light: rgb(255 255 255 / 90%);
-  --key-edge: rgb(33 39 54 / 19%);
+  --overlay-tint: rgb(250 251 255 / 93%);
   --floating-shadow: 0 1px 3px rgb(20 23 40 / 8%), 0 18px 56px rgb(20 23 40 / 18%);
   --scrim: rgb(17 21 34 / 32%);
   --action: #191b25;
   --action-ink: #fff;
   --action-hover: #303440;
+  --workspace-gutter: clamp(0.75rem, 1.5vw, 1.125rem);
   --panel-padding: 1rem;
+  --printer-columns: minmax(0, 2fr) minmax(0, 1.6fr) minmax(0, 1fr) 5rem 1rem;
   --toolbar-padding: 0.5rem;
   --job-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.2fr) 5rem;
   --foreground: #191b25;
@@ -303,16 +299,10 @@ html[data-native-material='acrylic'] .app-shell[data-auth-route] > main {
   --background: #171719;
   --workspace: #1d1d20;
   --hairline: rgb(255 255 255 / 9%);
-  --chrome-tint: rgb(11 14 21 / 70%);
+  --chrome-tint: rgb(22 22 26 / 85%);
   --rim-light: rgb(255 255 255 / 17%);
   --rim-shadow: rgb(0 0 0 / 42%);
-  --lift: rgb(0 0 0 / 30%);
-  --surface-tint: rgb(24 25 30 / 71%);
-  --surface-shine: rgb(255 255 255 / 7%);
-  --panel-tint: rgb(37 38 43 / 68%);
-  --overlay-tint: rgb(34 35 39 / 79%);
-  --key-light: rgb(255 255 255 / 20%);
-  --key-edge: rgb(0 0 0 / 47%);
+  --overlay-tint: rgb(34 35 39 / 93%);
   --floating-shadow: 0 1px 4px rgb(0 0 0 / 24%), 0 18px 56px rgb(0 0 0 / 46%);
   --scrim: rgb(4 5 10 / 54%);
   --action: #f0f0f2;
