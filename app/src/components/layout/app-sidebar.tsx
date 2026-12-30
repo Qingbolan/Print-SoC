@@ -49,7 +49,8 @@ export function AppSidebar({ mode = 'rail' }: { mode?: 'rail' | 'drawer' }) {
   return (
     <div className={cn(
       "app-sidebar flex h-full w-full flex-col overflow-hidden bg-sidebar pb-3 text-sidebar-foreground",
-      rail ? "px-2 pt-4" : "px-3 pt-2",
+      // The workspace already supplies the gap on the rail's inner edge.
+      rail ? "ps-2 pt-4" : "px-3 pt-2",
     )}>
       <div className={cn(
         "flex shrink-0",
