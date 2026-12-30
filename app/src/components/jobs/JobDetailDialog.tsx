@@ -2,9 +2,8 @@ import { useI18n } from '@/lib/i18n'
 import { JobProgress } from './JobProgress'
 import { jobStatusLabel } from '@/lib/job-progress'
 import { DUPLEX_LABELS } from '@/lib/print-settings'
-import { DuplexBindingGuide } from '@/components/preview/DuplexBindingGuide'
 import { useState, useEffect, useRef } from 'react'
-import { Document, Page, pdfjs } from 'react-pdf'
+import { PdfDocument, Page } from '@/components/preview/PdfDocument'
 import {
   Dialog,
   DialogContent,
@@ -28,10 +27,6 @@ import {
   Maximize2,
 } from 'lucide-react'
 import type { PrintJob, PrintJobStatus } from '@/types/printer'
-import 'react-pdf/dist/Page/AnnotationLayer.css'
-import 'react-pdf/dist/Page/TextLayer.css'
-
-pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
 
 interface JobDetailDialogProps {
   job: PrintJob | null
@@ -150,7 +145,6 @@ export function JobDetailDialog({ job, open, onOpenChange }: JobDetailDialogProp
           </div>
         </DialogHeader>
 
-        <DuplexBindingGuide duplex={settings.duplex} orientation={settings.orientation} />
         {job.native && <div className="border-b border-border px-6 py-3 text-sm">
           <p className="font-medium">System printer · CUPS #{job.native.cups_job_id}</p>
           <p className="text-muted-foreground">This preview is the PDF rendered by your system print dialog. Page selection, rotation and pages per sheet have already been applied.</p>
@@ -189,7 +183,7 @@ export function JobDetailDialog({ job, open, onOpenChange }: JobDetailDialogProp
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </Button>
-                  <span className="px-3 text-center text-sm font-medium tabular-nums">
+                  <span className="whitespace-nowrap px-3 text-center text-sm font-medium tabular-nums">
                     {currentPage} / {numPages}
                   </span>
                   <Button
@@ -206,7 +200,7 @@ export function JobDetailDialog({ job, open, onOpenChange }: JobDetailDialogProp
                 {/* PDF viewer */}
                 <div ref={previewRef} className="flex flex-1 items-center justify-center overflow-auto p-4">
                   <div className="shadow-lg rounded-lg overflow-hidden bg-white">
-                    <Document
+                    <PdfDocument
                       file={pdfUrl}
                       onLoadSuccess={onDocumentLoadSuccess}
                       loading={
@@ -221,7 +215,7 @@ export function JobDetailDialog({ job, open, onOpenChange }: JobDetailDialogProp
                         renderTextLayer={false}
                         renderAnnotationLayer={false}
                       />
-                    </Document>
+                    </PdfDocument>
                   </div>
                 </div>
               </>

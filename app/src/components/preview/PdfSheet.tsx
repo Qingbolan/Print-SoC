@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Document, Page } from 'react-pdf'
+import { PdfDocument, Page } from '@/components/preview/PdfDocument'
 import { fitPage } from '@/lib/print-preview'
 
 function FittedPage({ pageNumber }: { pageNumber: number }) {
@@ -38,7 +38,7 @@ export function PdfSheet({ file, pages, cols, rows, rotation = 0 }: {
   file: string; pages: (number | null)[]; cols: number; rows: number; rotation?: number
 }) {
   return (
-    <Document file={file} className="h-full w-full" loading={null} error={<p>PDF preview unavailable</p>}>
+    <PdfDocument file={file} className="h-full w-full" loading={null} error={<p>PDF preview unavailable</p>}>
       <div className="grid h-full w-full bg-white" style={{
         gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
         gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
@@ -48,6 +48,6 @@ export function PdfSheet({ file, pages, cols, rows, rotation = 0 }: {
           ? <FittedPage key={pages[index]} pageNumber={pages[index]!} />
           : <div key={`blank-${index}`} className="bg-white" aria-label="Blank page area" />)}
       </div>
-    </Document>
+    </PdfDocument>
   )
 }

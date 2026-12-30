@@ -2,13 +2,11 @@ import { requireReadyDocument, type QueuedDocument } from '@/lib/document-state'
 import { JobProgress } from '@/components/jobs/JobProgress'
 import { useNativeFileDrop } from '@/hooks/useNativeFileDrop'
 import { PdfSheet } from '@/components/preview/PdfSheet'
-import { DuplexBindingGuide } from '@/components/preview/DuplexBindingGuide'
 import { makeSheets, makeBookletSheets, duplexForTurn, bindingAxis, bindingEdge, backRotation, type TurnAxis } from '@/lib/print-preview'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useNavigate, useLocation, useParams } from 'react-router-dom'
 import { usePrinterStore } from '@/store/printer-store'
 import { getDefaultPrinterQueue, normalizePrintQueueName } from '@/data/printers'
-import { pdfjs } from 'react-pdf'
 import {
   createPrintJob,
   submitPrintJob,
@@ -49,11 +47,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import type { PrintSettings, Printer as PrinterType, PrinterGroup } from '@/types/printer'
-import 'react-pdf/dist/Page/AnnotationLayer.css'
-import 'react-pdf/dist/Page/TextLayer.css'
-
-// Use local worker file instead of CDN for Tauri app
-pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
 
 type QueuedFile = QueuedDocument
 
@@ -756,7 +749,7 @@ export default function ModernPreviewPage() {
             <>
               {/* Sheet navigation at top */}
               <div className="bg-workspace px-4 py-3">
-                <div className="flex items-center justify-between gap-3 overflow-x-auto">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   {/* Sheet navigation */}
                   <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-1">
                     <Button
@@ -768,7 +761,7 @@ export default function ModernPreviewPage() {
                     >
                       <ChevronLeft className="w-4 h-4" />
                     </Button>
-                    <span className="px-3 text-center text-sm font-medium tabular-nums">
+                    <span className="whitespace-nowrap px-3 text-center text-sm font-medium tabular-nums">
                       Sheet {currentSheet} / {effectiveSheetCount}
                     </span>
                     <Button
@@ -832,7 +825,7 @@ export default function ModernPreviewPage() {
                   </div>
 
                   {/* Settings indicator */}
-                  <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     <span className="bg-muted px-2 py-1 rounded">{settings.paper_size}</span>
                     <span className="bg-muted px-2 py-1 rounded">{settings.orientation}</span>
                     {settings.pages_per_sheet > 1 && (
@@ -849,7 +842,6 @@ export default function ModernPreviewPage() {
                 </div>
               </div>
 
-              <DuplexBindingGuide duplex={settings.duplex} orientation={settings.orientation} />
               {settings.duplex !== 'Simplex' && (
                 <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-xs text-muted-foreground">
                   <label htmlFor="preview-turn">Turn the paper</label>
@@ -964,10 +956,11 @@ export default function ModernPreviewPage() {
               <h3 className="text-sm font-semibold text-foreground px-1 mb-3">Print Options</h3>
 
               {/* Copies */}
-              <div className="flex justify-between items-center py-2.5 px-3 rounded-lg hover:bg-muted/50 transition-colors">
-                <label className="text-sm text-foreground">Copies</label>
+              <div className="flex items-center gap-4 py-2.5 px-3 rounded-lg hover:bg-muted/50 transition-colors">
+                <span className="text-sm text-foreground">Copies</span>
                 <div className="flex flex-1 items-center gap-2">
                   <Slider
+                    aria-label="Copies"
                     value={[settings.copies]}
                     onValueChange={([val]) => setSettings({ ...settings, copies: val })}
                     min={1}

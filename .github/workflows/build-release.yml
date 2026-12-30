@@ -339,8 +339,9 @@ jobs:
 
             Desktop printing with document preview, duplex and booklet layouts, shared job history,
             and guided system-printer setup on macOS/Linux. Office conversion requires LibreOffice.
-            Multiple copies now travel in one print-ready PDF. Password saving is verified
-            after login. The desktop checks for newer stable releases daily.
+            PDF previews now include offline character maps for Chinese, Japanese and Korean
+            text in the main viewer, thumbnails and job history. The desktop checks for
+            newer stable releases daily.
 
             Older standalone installations need one manual upgrade. After installation,
             macOS users can search for Print@SoC in Spotlight. If you use the system
